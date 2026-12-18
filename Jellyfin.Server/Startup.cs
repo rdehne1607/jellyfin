@@ -9,6 +9,8 @@ using System.Text;
 using Emby.Server.Implementations.EntryPoints;
 using Emby.Server.Implementations.Localization;
 using Jellyfin.Api.Middleware;
+using Jellyfin.Api.OAuth;
+using Jellyfin.Api.Scim;
 using Jellyfin.Database.Implementations;
 using Jellyfin.LiveTv.Extensions;
 using Jellyfin.LiveTv.Recordings;
@@ -63,6 +65,37 @@ namespace Jellyfin.Server
         /// <param name="services">The service collection.</param>
         public void ConfigureServices(IServiceCollection services)
         {
+            var oauth = _configuration.GetSection("OAuth").Get<OAuthOptions>() ?? new OAuthOptions();
+            oauth.Validate();
+            services.AddSingleton(oauth);
+            services.AddSingleton<OAuthService>();
+            services.AddHttpClient(nameof(OAuthService), c =>
+                {
+                    c.Timeout = TimeSpan.FromSeconds(10);
+                    c.MaxResponseContentBufferSize = 1024 * 1024;
+                })
+                .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });
+
+            var scim = _configuration.GetSection("Scim").Get<ScimOptions>() ?? new ScimOptions();
+            scim.Validate(oauth);
+            services.AddSingleton(scim);
+            services.AddSingleton<ScimSubjectResolver>();
+            services.AddSingleton<ScimDirectory>();
+            services.AddSingleton<ScimGroups>();
+            services.AddSingleton<ScimProvisioner>();
+            if (scim.Enabled)
+            {
+                services.AddHostedService<ScimRoleReconciler>();
+            }
+
+            services.AddHttpClient(nameof(ScimDirectory), c =>
+                {
+                    c.Timeout = TimeSpan.FromSeconds(30);
+                    c.MaxResponseContentBufferSize = 8 * 1024 * 1024;
+                })
+                .RemoveAllLoggers()
+                .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });
+
             services.AddResponseCompression();
             services.AddHttpContextAccessor();
             services.AddHttpsRedirection(options =>
@@ -170,10 +203,28 @@ namespace Jellyfin.Server
             IWebHostEnvironment env,
             IConfiguration appConfig)
         {
+            var config = _serverConfigurationManager.GetNetworkConfiguration();
+            var oauth = app.ApplicationServices.GetRequiredService<OAuthOptions>();
+            if (oauth.Enabled)
+            {
+                // RFC 9728 inserts the well-known component before the resource's path.
+                const string MetadataPath = "/.well-known/oauth-protected-resource";
+                var path = new Uri(oauth.Resource).AbsolutePath;
+                var externalPath = MetadataPath + (path == "/" ? string.Empty : path);
+                app.Use(async (context, next) =>
+                {
+                    if (context.Request.Path == externalPath)
+                    {
+                        context.Request.Path = config.BaseUrl + MetadataPath;
+                    }
+
+                    await next(context).ConfigureAwait(false);
+                });
+            }
+
             app.UseBaseUrlRedirection();
 
             // Wrap rest of configuration so everything only listens on BaseUrl.
-            var config = _serverConfigurationManager.GetNetworkConfiguration();
             app.Map(config.BaseUrl, mainApp =>
             {
                 if (env.IsDevelopment())

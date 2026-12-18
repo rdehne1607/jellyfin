@@ -101,6 +101,26 @@ namespace Jellyfin.Server
             // Create an instance of the application configuration to use for application startup
             IConfiguration startupConfig = CreateAppConfiguration(options, appPaths);
             StartupHelpers.InitializeLoggingFramework(startupConfig, appPaths);
+            if (options.ImportSqlite is not null)
+            {
+                // Import offline, before starting any listeners or running setup against the destination.
+                var logger = _loggerFactory.CreateLogger("SQLite import");
+                try
+                {
+                    using var services = BuildMigrationServiceProvider(appPaths, startupConfig);
+                    var migrations = ActivatorUtilities.CreateInstance<JellyfinMigrationService>(services);
+                    await migrations.ImportSqliteAsync(options.ImportSqlite, logger).ConfigureAwait(false);
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "SQLite import failed");
+                    Environment.ExitCode = 1;
+                }
+
+                await Log.CloseAndFlushAsync().ConfigureAwait(false);
+                return;
+            }
+
             _setupServer = new SetupServer(static () => _jellyfinHost?.Services?.GetService<INetworkManager>(), appPaths, static () => _appHost, _loggerFactory, startupConfig);
             await _setupServer.RunAsync().ConfigureAwait(false);
             _logger = _loggerFactory.CreateLogger("Main");
@@ -318,19 +338,7 @@ namespace Jellyfin.Server
         public static async Task ApplyStartupMigrationAsync(ServerApplicationPaths appPaths, IConfiguration startupConfig, StartupOptions startupOptions)
         {
             _migrationLogger = StartupLogger.Logger.BeginGroup<JellyfinMigrationService>($"Migration Service");
-            var startupConfigurationManager = new ServerConfigurationManager(appPaths, _loggerFactory, new MyXmlSerializer());
-            startupConfigurationManager.AddParts([new DatabaseConfigurationFactory()]);
-            var migrationStartupServiceProvider = new ServiceCollection()
-                .AddLogging(d => d.AddSerilog())
-                .AddJellyfinDbContext(startupConfigurationManager, startupConfig)
-                .AddSingleton<IApplicationPaths>(appPaths)
-                .AddSingleton<ServerApplicationPaths>(appPaths)
-                .RegisterStartupLogger();
-
-            var startupService = migrationStartupServiceProvider.BuildServiceProvider();
-
-            PrepareDatabaseProvider(startupService);
-
+            var startupService = BuildMigrationServiceProvider(appPaths, startupConfig);
             var jellyfinMigrationService = ActivatorUtilities.CreateInstance<JellyfinMigrationService>(startupService);
             await jellyfinMigrationService.CheckFirstTimeRunOrMigration(appPaths, startupOptions).ConfigureAwait(false);
             _optimizeDatabaseAfterMigration |= await jellyfinMigrationService.MigrateStepAsync(Migrations.Stages.JellyfinMigrationStageTypes.PreInitialisation, startupService).ConfigureAwait(false);
@@ -407,8 +415,27 @@ namespace Jellyfin.Server
                 .AddInMemoryCollection(inMemoryDefaultConfig)
                 .AddJsonFile(LoggingConfigFileDefault, optional: false, reloadOnChange: true)
                 .AddJsonFile(LoggingConfigFileSystem, optional: true, reloadOnChange: true)
+                .AddJsonFile("scim.json", optional: true, reloadOnChange: false)
+                .AddJsonFile("oauth.json", optional: true, reloadOnChange: false)
                 .AddEnvironmentVariables("JELLYFIN_")
                 .AddInMemoryCollection(commandLineOpts.ConvertToConfig());
+        }
+
+        private static ServiceProvider BuildMigrationServiceProvider(ServerApplicationPaths appPaths, IConfiguration startupConfig)
+        {
+            var startupConfigurationManager = new ServerConfigurationManager(appPaths, _loggerFactory, new MyXmlSerializer());
+            startupConfigurationManager.AddParts([new DatabaseConfigurationFactory()]);
+            var migrationStartupServiceProvider = new ServiceCollection()
+                .AddLogging(d => d.AddSerilog())
+                .AddJellyfinDbContext(startupConfigurationManager, startupConfig)
+                .AddSingleton<IApplicationPaths>(appPaths)
+                .AddSingleton<ServerApplicationPaths>(appPaths)
+                .RegisterStartupLogger();
+
+            var startupService = migrationStartupServiceProvider.BuildServiceProvider();
+
+            PrepareDatabaseProvider(startupService);
+            return startupService;
         }
 
         private static void PrepareDatabaseProvider(IServiceProvider services)

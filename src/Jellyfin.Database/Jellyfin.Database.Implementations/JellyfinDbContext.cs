@@ -83,6 +83,12 @@ public class JellyfinDbContext(DbContextOptions<JellyfinDbContext> options, ILog
     /// </summary>
     public DbSet<User> Users => Set<User>();
 
+    /// <summary>Gets the directory identities of provisioned users.</summary>
+    public DbSet<ScimIdentity> ScimIdentities => Set<ScimIdentity>();
+
+    /// <summary>Gets the groups managed by SCIM.</summary>
+    public DbSet<ScimGroup> ScimGroups => Set<ScimGroup>();
+
     /// <summary>
     /// Gets the <see cref="DbSet{TEntity}"/> containing the trickplay metadata.
     /// </summary>

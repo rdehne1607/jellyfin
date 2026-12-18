@@ -18,6 +18,11 @@ public interface IJellyfinDatabaseProvider
     IDbContextFactory<JellyfinDbContext>? DbContextFactory { get; set; }
 
     /// <summary>
+    /// Gets a value indicating whether pre-migration snapshots must be taken outside Jellyfin.
+    /// </summary>
+    bool RequiresExternalMigrationBackup => false;
+
+    /// <summary>
     /// Initialises jellyfins EFCore database access.
     /// </summary>
     /// <param name="options">The EFCore database options.</param>

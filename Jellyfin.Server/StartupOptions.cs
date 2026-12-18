@@ -81,6 +81,12 @@ namespace Jellyfin.Server
         public string? RestoreArchive { get; set; }
 
         /// <summary>
+        /// Gets or sets a SQLite database to import into an empty PostgreSQL database.
+        /// </summary>
+        [Option("import-sqlite", Required = false, HelpText = "Import an up-to-date jellyfin.db into an empty configured PostgreSQL database and exit.")]
+        public string? ImportSqlite { get; set; }
+
+        /// <summary>
         /// Gets or sets the mode of operation the server should perform when started.
         /// Defaults to: <see cref="StartupMode.MediaServer"/>.
         /// </summary>

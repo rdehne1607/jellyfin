@@ -88,6 +88,16 @@ internal class JellyfinMigrationService
 
     private HashSet<MigrationStage> Migrations { get; set; }
 
+    public async Task ImportSqliteAsync(string path, ILogger logger)
+    {
+        var target = await _dbContextFactory.CreateDbContextAsync().ConfigureAwait(false);
+        await using (target.ConfigureAwait(false))
+        {
+            var codeMigrations = Migrations.SelectMany(stage => stage).Select(migration => migration.BuildCodeMigrationId());
+            await SqliteImporter.ImportAsync(path, target, codeMigrations, logger).ConfigureAwait(false);
+        }
+    }
+
     public async Task CheckFirstTimeRunOrMigration(IApplicationPaths appPaths, StartupOptions startupOptions)
     {
         var logger = _startupLogger.With(_loggerFactory.CreateLogger<JellyfinMigrationService>()).BeginGroup($"Migration Startup");
@@ -471,9 +481,13 @@ internal class JellyfinMigrationService
             }
         }
 
-        if (backupInstruction.JellyfinDb && _jellyfinDatabaseProvider is not null)
+        if (backupInstruction.JellyfinDb && _jellyfinDatabaseProvider is { RequiresExternalMigrationBackup: true })
         {
-            logger.LogInformation("A migration will attempt to modify the jellyfin.db, will attempt to backup the file now.");
+            logger.LogWarning("The database provider requires external backups. Automatic database rollback is unavailable for this migration.");
+        }
+        else if (backupInstruction.JellyfinDb && _jellyfinDatabaseProvider is not null)
+        {
+            logger.LogInformation("Backing up the Jellyfin database before migration.");
             _backupKey = (_backupKey.LibraryDb, await _jellyfinDatabaseProvider.MigrationBackupFast(CancellationToken.None).ConfigureAwait(false), _backupKey.FullBackup);
             logger.LogInformation("Jellyfin database has been backed up as {BackupPath}", _backupKey.JellyfinDb);
         }

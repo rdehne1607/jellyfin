@@ -44,7 +44,9 @@ public static class StartupHelpers
         var relevantEnvVars = new Dictionary<object, object>();
         foreach (var key in allEnvVars.Keys)
         {
-            if (_relevantEnvVarPrefixes.Any(prefix => key.ToString()!.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+            if (!key.ToString()!.StartsWith("JELLYFIN_OAuth", StringComparison.OrdinalIgnoreCase)
+                && !key.ToString()!.StartsWith("JELLYFIN_Scim", StringComparison.OrdinalIgnoreCase)
+                && _relevantEnvVarPrefixes.Any(prefix => key.ToString()!.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
             {
                 relevantEnvVars.Add(key, allEnvVars[key]!);
             }

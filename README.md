@@ -119,6 +119,12 @@ cd Jellyfin.Server/bin/Debug/net10.0 # Change into the build output directory
 
 2. Execute the build output. On Linux, Mac, etc. use `./jellyfin` and on Windows use `jellyfin.exe`.
 
+SQLite is the default database. See the [database setup guide](src/Jellyfin.Database/readme.md) to configure PostgreSQL or import an existing SQLite library.
+
+To enable single sign-on for the Web, desktop, mobile and TV clients, see the [OAuth and OpenID Connect setup guide](OAUTH.md).
+
+See [SCIM import and provisioning](SCIM.md) to sync users and groups, map roles to Jellyfin permissions, or accept identity provider provisioning.
+
 #### Accessing the Hosted Web Client
 
 If the Server is configured to host the Web Client, and the Server is running, the Web Client can be accessed at `http://localhost:8096` by default.

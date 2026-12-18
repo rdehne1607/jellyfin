@@ -2,11 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Emby.Server.Implementations;
 using Emby.Server.Implementations.Configuration;
 using Emby.Server.Implementations.Serialization;
 using Jellyfin.Database.Implementations;
+using Jellyfin.Database.Implementations.Entities;
+using Jellyfin.Database.Implementations.Locking;
+using Jellyfin.Database.Providers.PostgreSQL;
 using Jellyfin.Server.Implementations.DatabaseConfiguration;
 using Jellyfin.Server.Implementations.Extensions;
 using Jellyfin.Server.Migrations;
@@ -20,6 +24,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Npgsql;
 using Xunit;
 
 namespace Jellyfin.Server.Tests.Migrations;
@@ -130,6 +135,94 @@ public sealed class JellyfinMigrationServiceTests : IDisposable
         WriteServerConfiguration(wizardCompleted: true);
 
         await CreateService().CheckFirstTimeRunOrMigration(_paths, new StartupOptions { RestoreArchive = Path.Combine(_root, "backup.zip") });
+    }
+
+    [Fact]
+    public async Task ImportSqliteAsync_SqliteDestination_RejectsBeforeOpeningSource()
+    {
+        var service = CreateService();
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => service.ImportSqliteAsync(DatabasePath, NullLogger.Instance));
+        Assert.Contains("Jellyfin-PostgreSQL", exception.Message, StringComparison.Ordinal);
+        Assert.False(File.Exists(DatabasePath));
+    }
+
+    [Fact]
+    public async Task ImportSqliteAsync_PostgreSQL_RollsBackOnErrorAndPreservesKeysAndHistory()
+    {
+        var connectionString = Environment.GetEnvironmentVariable("POSTGRES_TEST_CONNECTION_STRING");
+        Assert.SkipUnless(!string.IsNullOrWhiteSpace(connectionString), "Set POSTGRES_TEST_CONNECTION_STRING to run PostgreSQL integration tests.");
+        var cancellationToken = TestContext.Current.CancellationToken;
+        const string CodeMigration = "20260101000000_TestMigration";
+        var item = new BaseItemEntity { Id = Guid.NewGuid(), Name = "Movie", Type = "Movie", CommunityRating = 4.5f };
+        var user = new User("viewer", "auth", "reset");
+        CreateService();
+        await using var source = await CreateDbContextAsync();
+        await source.Database.EnsureCreatedAsync(cancellationToken);
+        var history = source.GetService<IHistoryRepository>();
+        await history.CreateIfNotExistsAsync(cancellationToken);
+        foreach (var id in source.Database.GetMigrations().Append(CodeMigration))
+        {
+            await source.Database.ExecuteSqlRawAsync(history.GetInsertScript(new HistoryRow(id, "1.0.0")), cancellationToken);
+        }
+
+        source.UserData.Add(new UserData
+        {
+            Item = item,
+            ItemId = item.Id,
+            User = user,
+            UserId = user.Id,
+            CustomDataKey = "movie",
+            PlaybackPositionTicks = 12345678900L,
+            LastPlayedDate = new DateTime(2026, 2, 1, 12, 0, 0, DateTimeKind.Utc)
+        });
+        source.ActivityLogs.Add(new ActivityLog("Signed in", "Login", user.Id));
+        source.KeyframeData.Add(new KeyframeData { ItemId = item.Id, KeyframeTicks = [0, 20] });
+        await source.SaveChangesAsync(cancellationToken);
+        await source.Database.ExecuteSqlRawAsync("UPDATE KeyframeData SET KeyframeTicks = '[0,'", cancellationToken);
+
+        var schema = "jellyfin_import_" + Guid.NewGuid().ToString("N");
+        var settings = new NpgsqlConnectionStringBuilder(connectionString) { SearchPath = schema, Pooling = false };
+        var options = new DbContextOptionsBuilder<JellyfinDbContext>()
+            .UseNpgsql(settings.ConnectionString, pg => pg.MigrationsAssembly(typeof(PostgreSQLDatabaseProvider).Assembly));
+        await using var target = new JellyfinDbContext(
+            options.Options,
+            NullLogger<JellyfinDbContext>.Instance,
+            new PostgreSQLDatabaseProvider(),
+            new NoLockBehavior(NullLogger<NoLockBehavior>.Instance));
+        var createSchema = $"CREATE SCHEMA {schema}";
+        await target.Database.ExecuteSqlRawAsync(createSchema, cancellationToken);
+        try
+        {
+            Task ImportAsync() => SqliteImporter.ImportAsync(DatabasePath, target, [CodeMigration], NullLogger.Instance);
+            await Assert.ThrowsAnyAsync<JsonException>(ImportAsync);
+            Assert.Empty(await target.Database.GetAppliedMigrationsAsync(cancellationToken));
+
+            await source.Database.ExecuteSqlRawAsync("UPDATE KeyframeData SET KeyframeTicks = '[0,20]'", cancellationToken);
+            var before = await File.ReadAllBytesAsync(DatabasePath, cancellationToken);
+            await ImportAsync();
+            Assert.Equal(before, await File.ReadAllBytesAsync(DatabasePath, cancellationToken));
+            Assert.Equal(
+                target.Database.GetMigrations().Append(CodeMigration).Order(StringComparer.Ordinal),
+                await target.Database.GetAppliedMigrationsAsync(cancellationToken));
+            var data = await target.UserData.Include(d => d.User).Include(d => d.Item).SingleAsync(cancellationToken);
+            Assert.Equal(user.Id, data.User!.Id);
+            Assert.Equal(item.CommunityRating, data.Item!.CommunityRating);
+            Assert.Equal(12345678900L, data.PlaybackPositionTicks);
+            Assert.Equal(DateTimeKind.Utc, data.LastPlayedDate!.Value.Kind);
+            Assert.Equal([0L, 20L], (await target.KeyframeData.SingleAsync(cancellationToken)).KeyframeTicks);
+
+            var next = new ActivityLog("New entry", "Login", user.Id);
+            target.ActivityLogs.Add(next);
+            await target.SaveChangesAsync(cancellationToken);
+            Assert.Equal(2, next.Id);
+            await Assert.ThrowsAsync<InvalidOperationException>(ImportAsync);
+            Assert.Equal(2, await target.ActivityLogs.CountAsync(cancellationToken));
+        }
+        finally
+        {
+            var dropSchema = $"DROP SCHEMA {schema} CASCADE";
+            await target.Database.ExecuteSqlRawAsync(dropSchema, cancellationToken);
+        }
     }
 
     public void Dispose()

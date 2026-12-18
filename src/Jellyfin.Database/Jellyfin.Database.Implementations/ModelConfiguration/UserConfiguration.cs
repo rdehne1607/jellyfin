@@ -16,6 +16,12 @@ namespace Jellyfin.Database.Implementations.ModelConfiguration
                 .Property(user => user.Username);
 
             builder
+                .HasOne<ScimIdentity>()
+                .WithOne(identity => identity.User)
+                .HasForeignKey<ScimIdentity>(identity => identity.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder
                 .HasOne(u => u.ProfileImage)
                 .WithOne()
                 .OnDelete(DeleteBehavior.Cascade);

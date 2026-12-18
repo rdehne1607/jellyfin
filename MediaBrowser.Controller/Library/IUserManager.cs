@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
 using Jellyfin.Data.Events;
 using Jellyfin.Database.Implementations.Entities;
@@ -88,6 +89,21 @@ namespace MediaBrowser.Controller.Library
         /// <exception cref="ArgumentNullException"><paramref name="name"/> is <c>null</c> or empty.</exception>
         /// <exception cref="ArgumentException"><paramref name="name"/> already exists.</exception>
         Task<User> CreateUserAsync(string name);
+
+        /// <summary>Creates or updates an account and its SCIM binding atomically. Returns whether anything changed.</summary>
+        /// <param name="identity">Directory owner and local user key, empty for creation.</param>
+        /// <param name="name">Requested username.</param>
+        /// <param name="active">Directory status, or null to leave it unchanged.</param>
+        /// <param name="operation">The requested provisioning operation.</param>
+        /// <param name="applyRoles">Reconciles managed permissions on the tracked identity.</param>
+        /// <param name="cancellationToken">Operation cancellation.</param>
+        /// <returns>Whether a change was required.</returns>
+        Task<bool> SaveScimUserAsync(ScimIdentity identity, string name, bool? active, ScimOperation operation, Action<ScimIdentity> applyRoles, CancellationToken cancellationToken);
+
+        /// <summary>Publishes a user update after a SCIM group transaction changes permissions.</summary>
+        /// <param name="userId">The updated user's local identifier.</param>
+        /// <returns>A task representing the notifications.</returns>
+        Task NotifyScimPermissionsChangedAsync(Guid userId);
 
         /// <summary>
         /// Deletes the specified user.
