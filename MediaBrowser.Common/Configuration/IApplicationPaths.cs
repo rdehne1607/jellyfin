@@ -31,6 +31,12 @@ namespace MediaBrowser.Common.Configuration
         /// <value>The data directory.</value>
         string DataPath { get; }
 
+        /// <summary>Gets the local directory for live databases and their recovery files.</summary>
+        string DatabaseDirectory => DataPath;
+
+        /// <summary>Gets the primary media directory when S3 storage is enabled.</summary>
+        string? S3MediaPath => null;
+
         /// <summary>
         /// Gets the image cache path.
         /// </summary>

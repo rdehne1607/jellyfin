@@ -45,6 +45,7 @@ public static class StartupHelpers
         foreach (var key in allEnvVars.Keys)
         {
             if (!key.ToString()!.StartsWith("JELLYFIN_OAuth", StringComparison.OrdinalIgnoreCase)
+                && !key.ToString()!.StartsWith("JELLYFIN_S3", StringComparison.OrdinalIgnoreCase)
                 && !key.ToString()!.StartsWith("JELLYFIN_Scim", StringComparison.OrdinalIgnoreCase)
                 && _relevantEnvVarPrefixes.Any(prefix => key.ToString()!.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
             {

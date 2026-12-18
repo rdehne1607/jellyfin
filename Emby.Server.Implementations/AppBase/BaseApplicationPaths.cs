@@ -21,19 +21,24 @@ namespace Emby.Server.Implementations.AppBase
         /// <param name="configurationDirectoryPath">The configuration directory path.</param>
         /// <param name="cacheDirectoryPath">The cache directory path.</param>
         /// <param name="webDirectoryPath">The web directory path.</param>
+        /// <param name="storageRoot">Optional mounted object storage root.</param>
         protected BaseApplicationPaths(
             string programDataPath,
             string logDirectoryPath,
             string configurationDirectoryPath,
             string cacheDirectoryPath,
-            string webDirectoryPath)
+            string webDirectoryPath,
+            string? storageRoot = null)
         {
             ProgramDataPath = programDataPath;
             LogDirectoryPath = logDirectoryPath;
             ConfigurationDirectoryPath = configurationDirectoryPath;
             CachePath = cacheDirectoryPath;
             WebPath = webDirectoryPath;
-            DataPath = Directory.CreateDirectory(Path.Combine(ProgramDataPath, "data")).FullName;
+            DatabaseDirectory = Directory.CreateDirectory(Path.Combine(ProgramDataPath, "data")).FullName;
+            DurableRoot = storageRoot is null ? ProgramDataPath : Path.Combine(storageRoot, "server");
+            DataPath = Path.Combine(DurableRoot, "data");
+            S3MediaPath = storageRoot is null ? null : Path.Combine(storageRoot, "media");
         }
 
         /// <inheritdoc/>
@@ -47,6 +52,15 @@ namespace Emby.Server.Implementations.AppBase
 
         /// <inheritdoc/>
         public string DataPath { get; }
+
+        /// <inheritdoc/>
+        public string DatabaseDirectory { get; }
+
+        /// <inheritdoc/>
+        public string? S3MediaPath { get; }
+
+        /// <summary>Gets the location for persistent, non-database server files.</summary>
+        protected string DurableRoot { get; }
 
         /// <inheritdoc />
         public string VirtualDataPath => "%AppDataPath%";

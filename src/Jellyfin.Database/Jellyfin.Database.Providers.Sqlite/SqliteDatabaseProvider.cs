@@ -63,7 +63,7 @@ public sealed class SqliteDatabaseProvider : IJellyfinDatabaseProvider
 
         var sqliteConnectionBuilder = new SqliteConnectionStringBuilder
         {
-            DataSource = GetOption(customOptions, "path", e => e, () => Path.Combine(_applicationPaths.DataPath, "jellyfin.db")),
+            DataSource = GetOption(customOptions, "path", e => e, () => Path.Combine(_applicationPaths.DatabaseDirectory, "jellyfin.db")),
             // Private, not Default: sqlite3_enable_shared_cache is process-global, so a plugin
             // enabling it makes these connections share a cache too. Contention then surfaces as
             // SQLITE_LOCKED ("database table is locked"), which the busy handler does not cover,
@@ -288,7 +288,7 @@ public sealed class SqliteDatabaseProvider : IJellyfinDatabaseProvider
     public async Task<string> MigrationBackupFast(CancellationToken cancellationToken)
     {
         var path = GetDatabasePath();
-        var backupFolder = Path.Combine(_applicationPaths.DataPath, BackupFolderName);
+        var backupFolder = Path.Combine(_applicationPaths.DatabaseDirectory, BackupFolderName);
         Directory.CreateDirectory(backupFolder);
 
         if (DbContextFactory is not null && File.Exists(path))
@@ -318,7 +318,7 @@ public sealed class SqliteDatabaseProvider : IJellyfinDatabaseProvider
         // ensure there are absolutely no dangling Sqlite connections.
         SqliteConnection.ClearAllPools();
         var path = GetDatabasePath();
-        var backupFile = Path.Combine(_applicationPaths.DataPath, BackupFolderName, $"{key}_jellyfin.db");
+        var backupFile = Path.Combine(_applicationPaths.DatabaseDirectory, BackupFolderName, $"{key}_jellyfin.db");
 
         if (!File.Exists(backupFile))
         {
@@ -378,7 +378,7 @@ public sealed class SqliteDatabaseProvider : IJellyfinDatabaseProvider
     /// <inheritdoc />
     public Task DeleteBackup(string key)
     {
-        var backupFile = Path.Combine(_applicationPaths.DataPath, BackupFolderName, $"{key}_jellyfin.db");
+        var backupFile = Path.Combine(_applicationPaths.DatabaseDirectory, BackupFolderName, $"{key}_jellyfin.db");
 
         if (!File.Exists(backupFile))
         {

@@ -63,7 +63,7 @@ public class MigrateUserDb : IAsyncMigrationRoutine
 
     private void PerformCore()
     {
-        var dataPath = _paths.DataPath;
+        var dataPath = _paths.DatabaseDirectory;
         var userDbPath = Path.Combine(dataPath, DbFilename);
         if (!File.Exists(userDbPath))
         {

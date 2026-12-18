@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace MediaBrowser.Model.IO
 {
     /// <summary>
@@ -35,5 +37,9 @@ namespace MediaBrowser.Model.IO
         /// </summary>
         /// <value>The type.</value>
         public FileSystemEntryType Type { get; }
+
+        /// <summary>Gets a value indicating whether this drive is the default for new media libraries.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public bool IsDefaultMediaLocation { get; init; }
     }
 }

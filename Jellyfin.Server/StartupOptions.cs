@@ -80,6 +80,14 @@ namespace Jellyfin.Server
         [Option("restore-archive", Required = false, HelpText = "Path to a Jellyfin backup archive to restore from")]
         public string? RestoreArchive { get; set; }
 
+        /// <summary>Gets or sets a value indicating whether to copy local durable files to S3 and exit.</summary>
+        [Option("migrate-s3", Required = false, HelpText = "Copy server data, library definitions, metadata and user artwork to S3 without deleting local files, then exit.")]
+        public bool MigrateS3 { get; set; }
+
+        /// <summary>Gets or sets the local directory whose contents to copy to S3 media storage.</summary>
+        [Option("import-s3-media", Required = false, HelpText = "Copy an absolute local media directory into the S3 media root and exit.")]
+        public string? ImportS3Media { get; set; }
+
         /// <summary>
         /// Gets or sets a SQLite database to import into an empty PostgreSQL database.
         /// </summary>

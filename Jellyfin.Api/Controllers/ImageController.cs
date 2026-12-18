@@ -233,7 +233,7 @@ public class ImageController : BaseJellyfinApiController
 
         try
         {
-            System.IO.File.Delete(user.ProfileImage.Path);
+            System.IO.File.Delete(ResolveProfileImage(user.ProfileImage.Path));
         }
         catch (IOException e)
         {
@@ -1502,7 +1502,7 @@ public class ImageController : BaseJellyfinApiController
 
         var info = new ItemImageInfo
         {
-            Path = user.ProfileImage.Path,
+            Path = ResolveProfileImage(user.ProfileImage.Path),
             Type = ImageType.Profile,
             DateModified = user.ProfileImage.LastModified
         };
@@ -1775,6 +1775,16 @@ public class ImageController : BaseJellyfinApiController
         }
 
         return NoContent();
+    }
+
+    private string ResolveProfileImage(string path)
+    {
+        // Existing profile records store absolute paths from before the S3 import.
+        var paths = _serverConfigurationManager.ApplicationPaths;
+        var previous = Path.Combine(paths.ConfigurationDirectoryPath, "users");
+        return paths.S3MediaPath is not null && PathHelper.IsContainedIn(previous, path)
+            ? Path.Combine(paths.UserConfigurationDirectoryPath, Path.GetRelativePath(previous, path))
+            : path;
     }
 
     private ImageInfo? GetImageInfo(BaseItem item, ItemImageInfo info, int? imageIndex)

@@ -84,7 +84,7 @@ namespace Jellyfin.Server.Migrations.Routines
 
             var displayPrefs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var customDisplayPrefs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var dbFilePath = Path.Combine(_paths.DataPath, DbFilename);
+            var dbFilePath = Path.Combine(_paths.DatabaseDirectory, DbFilename);
 
             if (!File.Exists(dbFilePath))
             {

@@ -57,7 +57,7 @@ namespace Jellyfin.Server.Migrations.Routines
 
         private void PerformCore()
         {
-            var dataPath = _appPaths.DataPath;
+            var dataPath = _appPaths.DatabaseDirectory;
             var dbFilePath = Path.Combine(dataPath, DbFilename);
 
             if (!File.Exists(dbFilePath))

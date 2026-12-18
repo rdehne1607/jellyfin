@@ -132,6 +132,7 @@ public sealed class BackupServiceTests : IDisposable
         var applicationPaths = new Mock<IServerApplicationPaths>();
         applicationPaths.Setup(a => a.BackupPath).Returns(_backupPath);
         applicationPaths.Setup(a => a.ConfigurationDirectoryPath).Returns(_configurationDirectoryPath);
+        applicationPaths.Setup(a => a.UserConfigurationDirectoryPath).Returns(Path.Combine(_configurationDirectoryPath, "users"));
         applicationPaths.Setup(a => a.DataPath).Returns(Path.Combine(_testRoot, "Data"));
         applicationPaths.Setup(a => a.RootFolderPath).Returns(Path.Combine(_testRoot, "Root"));
         applicationPaths.Setup(a => a.InternalMetadataPath).Returns(Path.Combine(_testRoot, "Metadata"));

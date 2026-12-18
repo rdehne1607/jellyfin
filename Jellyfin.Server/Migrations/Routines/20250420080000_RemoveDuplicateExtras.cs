@@ -37,7 +37,7 @@ internal class RemoveDuplicateExtras : IAsyncMigrationRoutine
 
     private void PerformCore()
     {
-        var dataPath = _paths.DataPath;
+        var dataPath = _paths.DatabaseDirectory;
         var dbPath = Path.Combine(dataPath, DbFilename);
         using var connection = new SqliteConnection($"Filename={dbPath}");
         connection.Open();

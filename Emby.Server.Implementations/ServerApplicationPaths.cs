@@ -17,23 +17,26 @@ namespace Emby.Server.Implementations
         /// <param name="configurationDirectoryPath">The path for Jellyfin's configuration directory.</param>
         /// <param name="cacheDirectoryPath">The path for Jellyfin's cache directory.</param>
         /// <param name="webDirectoryPath">The path for Jellyfin's web UI.</param>
+        /// <param name="storageRoot">Optional mounted object storage root.</param>
         public ServerApplicationPaths(
             string programDataPath,
             string logDirectoryPath,
             string configurationDirectoryPath,
             string cacheDirectoryPath,
-            string webDirectoryPath)
+            string webDirectoryPath,
+            string? storageRoot = null)
             : base(
                 programDataPath,
                 logDirectoryPath,
                 configurationDirectoryPath,
                 cacheDirectoryPath,
-                webDirectoryPath)
+                webDirectoryPath,
+                storageRoot)
         {
             // ProgramDataPath cannot change when the server is running, so cache these to avoid allocations.
-            RootFolderPath = Path.Join(ProgramDataPath, "root");
+            RootFolderPath = Path.Join(DurableRoot, "root");
             DefaultUserViewsPath = Path.Combine(RootFolderPath, "default");
-            DefaultInternalMetadataPath = Path.Combine(ProgramDataPath, "metadata");
+            DefaultInternalMetadataPath = Path.Combine(DurableRoot, "metadata");
             InternalMetadataPath = DefaultInternalMetadataPath;
         }
 
@@ -86,7 +89,7 @@ namespace Emby.Server.Implementations
         /// Gets the path to the user configuration directory.
         /// </summary>
         /// <value>The user configuration directory path.</value>
-        public string UserConfigurationDirectoryPath => Path.Combine(ConfigurationDirectoryPath, "users");
+        public string UserConfigurationDirectoryPath => Path.Combine(S3MediaPath is null ? ConfigurationDirectoryPath : DurableRoot, "users");
 
         /// <inheritdoc/>
         public string DefaultInternalMetadataPath { get; }

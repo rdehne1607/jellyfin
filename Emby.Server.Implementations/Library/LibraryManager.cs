@@ -800,7 +800,18 @@ namespace Emby.Server.Implementations.Library
             ArgumentException.ThrowIfNullOrEmpty(key);
             ArgumentNullException.ThrowIfNull(type);
 
-            string programDataPath = _configurationManager.ApplicationPaths.ProgramDataPath;
+            var appPaths = _configurationManager.ApplicationPaths;
+            string programDataPath = appPaths.ProgramDataPath;
+            // Keep IDs for managed folders stable when switching an installation to S3.
+            if (appPaths.S3MediaPath is not null)
+            {
+                var durableRoot = Path.GetDirectoryName(appPaths.RootFolderPath)!;
+                if (key.StartsWith(durableRoot + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+                {
+                    programDataPath = durableRoot;
+                }
+            }
+
             if (key.StartsWith(programDataPath, StringComparison.Ordinal))
             {
                 // Try to normalize paths located underneath program-data in an attempt to make them more portable
@@ -1417,6 +1428,18 @@ namespace Emby.Server.Implementations.Library
         /// <returns>Task.</returns>
         public async Task ValidateMediaLibraryInternal(IProgress<double> progress, CancellationToken cancellationToken)
         {
+            var paths = _configurationManager.ApplicationPaths;
+            if (paths.S3MediaPath is { } media)
+            {
+                // An unavailable store must never be interpreted as an empty library.
+                if (!File.Exists(Path.Combine(paths.RootFolderPath, ".jellyfin-root")))
+                {
+                    throw new IOException("S3 storage is unavailable. Skipping library scan.");
+                }
+
+                _ = Directory.EnumerateFileSystemEntries(media).FirstOrDefault();
+            }
+
             IsScanRunning = true;
             ClearIgnoreRuleCache();
             LibraryMonitor.Stop();
@@ -3851,8 +3874,18 @@ namespace Emby.Server.Implementations.Library
             }
 
             var mediaPathInfos = options.PathInfos;
+            var addedStorageFolder = false;
             if (mediaPathInfos is not null)
             {
+                foreach (var info in mediaPathInfos)
+                {
+                    if (IsObjectStorageMedia(info.Path))
+                    {
+                        addedStorageFolder = true;
+                        options.EnableRealtimeMonitor = false;
+                    }
+                }
+
                 var invalidpath = mediaPathInfos.FirstOrDefault(i => !Directory.Exists(i.Path));
                 if (invalidpath is not null)
                 {
@@ -3893,7 +3926,7 @@ namespace Emby.Server.Implementations.Library
 
                 if (refreshLibrary)
                 {
-                    _ = StartScanInBackground();
+                    _ = StartScanInBackground(addedStorageFolder);
                 }
                 else
                 {
@@ -3961,10 +3994,11 @@ namespace Emby.Server.Implementations.Library
             }
         }
 
-        internal Task StartScanInBackground()
+        internal Task StartScanInBackground(bool addedStorageFolder = false)
         {
-            // An active scan already handles library structure changes, so this request can be dropped.
-            if (IsScanRunning)
+            // A scan started by the setup wizard may already have listed the root. S3 has
+            // no filesystem watcher to catch the new library, so queue one follow-up scan.
+            if (IsScanRunning && !addedStorageFolder)
             {
                 return Task.CompletedTask;
             }
@@ -3976,6 +4010,31 @@ namespace Emby.Server.Implementations.Library
         public void AddMediaPath(string virtualFolderName, MediaPathInfo mediaPath)
         {
             AddMediaPathInternal(virtualFolderName, mediaPath, true);
+        }
+
+        private bool IsObjectStorageMedia(string path)
+        {
+            var paths = _configurationManager.ApplicationPaths;
+            if (paths.S3MediaPath is not { } media)
+            {
+                return false;
+            }
+
+            var privateRoot = Path.GetDirectoryName(paths.RootFolderPath)!;
+            var recordings = Path.Combine(paths.DataPath, "livetv", "recordings");
+            if (PathHelper.IsContainedIn(recordings, path) || PathHelper.IsContainedIn(Path.Combine(paths.DataPath, "collections"), path))
+            {
+                return true;
+            }
+
+            var cache = Path.Combine(paths.ProgramDataPath, "s3-cache");
+            if (PathHelper.IsContainedIn(privateRoot, path) || PathHelper.IsContainedIn(path, privateRoot)
+                || PathHelper.IsContainedIn(cache, path) || PathHelper.IsContainedIn(path, cache))
+            {
+                throw new ArgumentException("The selected folder overlaps private server storage.", nameof(path));
+            }
+
+            return PathHelper.IsContainedIn(media, path);
         }
 
         private void AddMediaPathInternal(string virtualFolderName, MediaPathInfo pathInfo, bool saveLibraryOptions)
@@ -3999,6 +4058,7 @@ namespace Emby.Server.Implementations.Library
                 ?? throw new FileNotFoundException(
                     string.Format(CultureInfo.InvariantCulture, "The media collection {0} does not exist", virtualFolderName));
 
+            var objectStorage = IsObjectStorageMedia(path);
             CreateShortcut(virtualFolderPath, pathInfo);
 
             if (saveLibraryOptions)
@@ -4006,6 +4066,10 @@ namespace Emby.Server.Implementations.Library
                 var libraryOptions = CollectionFolder.GetLibraryOptions(virtualFolderPath);
 
                 libraryOptions.PathInfos = [.. libraryOptions.PathInfos, pathInfo];
+                if (objectStorage)
+                {
+                    libraryOptions.EnableRealtimeMonitor = false;
+                }
 
                 SyncLibraryOptionsToLocations(virtualFolderPath, libraryOptions);
 

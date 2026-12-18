@@ -35,7 +35,7 @@ public class MigrateLibraryDbCompatibilityCheck : IAsyncMigrationRoutine
     /// <inheritdoc/>
     public async Task PerformAsync(CancellationToken cancellationToken)
     {
-        var dataPath = _paths.DataPath;
+        var dataPath = _paths.DatabaseDirectory;
         var libraryDbPath = Path.Combine(dataPath, DbFilename);
         if (!File.Exists(libraryDbPath))
         {

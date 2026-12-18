@@ -14,6 +14,7 @@ using Jellyfin.Data;
 using Jellyfin.Data.Enums;
 using Jellyfin.Database.Implementations.Entities;
 using Jellyfin.Database.Implementations.Enums;
+using Jellyfin.Extensions;
 using MediaBrowser.Common.Api;
 using MediaBrowser.Controller;
 using MediaBrowser.Controller.Configuration;
@@ -102,6 +103,18 @@ public class LibraryStructureController : BaseJellyfinApiController
         if (paths is not null && paths.Length > 0)
         {
             libraryOptions.PathInfos = Array.ConvertAll(paths, i => new MediaPathInfo(i));
+        }
+
+        if (_appPaths.S3MediaPath is { } media && libraryOptions.PathInfos is not { Length: > 0 })
+        {
+            if (PathHelper.GetSafeLeafFileName(name) != name || name.Contains('\\', StringComparison.Ordinal) || name.Any(char.IsControl))
+            {
+                return BadRequest("A library using the default S3 location needs a single folder name.");
+            }
+
+            var folder = Path.Combine(media, name);
+            Directory.CreateDirectory(folder);
+            libraryOptions.PathInfos = [new MediaPathInfo(folder)];
         }
 
         await _libraryManager.AddVirtualFolder(name, collectionType, libraryOptions, refreshLibrary).ConfigureAwait(false);

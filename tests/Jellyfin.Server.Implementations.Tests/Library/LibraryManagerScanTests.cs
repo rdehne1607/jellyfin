@@ -17,9 +17,11 @@ namespace Jellyfin.Server.Implementations.Tests.Library;
 public class LibraryManagerScanTests
 {
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task StartScanInBackground_QueuesOnlyWhenIdle(bool scanRunning)
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public async Task StartScanInBackground_QueuesWhenIdleOrAddingStorageFolder(bool scanRunning, bool addedStorageFolder)
     {
         var fixture = new Fixture().Customize(new AutoMoqCustomization());
         fixture.Register(() => new NamingOptions());
@@ -30,9 +32,9 @@ public class LibraryManagerScanTests
         var manager = fixture.Create<ServerLibraryManager>();
         typeof(ServerLibraryManager).GetProperty(nameof(ServerLibraryManager.IsScanRunning))!.SetValue(manager, scanRunning);
 
-        await manager.StartScanInBackground().ConfigureAwait(true);
+        await manager.StartScanInBackground(addedStorageFolder).ConfigureAwait(true);
 
-        tasks.Verify(t => t.QueueScheduledTask<RefreshMediaLibraryTask>(), scanRunning ? Times.Never() : Times.Once());
+        tasks.Verify(t => t.QueueScheduledTask<RefreshMediaLibraryTask>(), scanRunning && !addedStorageFolder ? Times.Never() : Times.Once());
         tasks.Verify(t => t.CancelIfRunningAndQueue<RefreshMediaLibraryTask>(), Times.Never());
     }
 

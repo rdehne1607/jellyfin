@@ -152,7 +152,8 @@ public class BackupService : IBackupService
                 }
             }
 
-            CopyDirectory("Config", _applicationPaths.ConfigurationDirectoryPath);
+            CopyDirectory("Config", _applicationPaths.ConfigurationDirectoryPath, exclude: ["users"]);
+            CopyDirectory("Config/users", _applicationPaths.UserConfigurationDirectoryPath);
             CopyDirectory("Data", _applicationPaths.DataPath, exclude: ["metadata", "metadata-default"]);
             CopyDirectory("Root", _applicationPaths.RootFolderPath);
             CopyDirectory("Data/metadata", _applicationPaths.InternalMetadataPath);
@@ -427,7 +428,7 @@ public class BackupService : IBackupService
                     }
                 }
 
-                CopyDirectory(Path.Combine(_applicationPaths.ConfigurationDirectoryPath, "users"), Path.Combine("Config", "users"));
+                CopyDirectory(_applicationPaths.UserConfigurationDirectoryPath, Path.Combine("Config", "users"));
                 CopyDirectory(Path.Combine(_applicationPaths.ConfigurationDirectoryPath, "ScheduledTasks"), Path.Combine("Config", "ScheduledTasks"));
                 CopyDirectory(Path.Combine(_applicationPaths.RootFolderPath), "Root");
                 CopyDirectory(Path.Combine(_applicationPaths.DataPath, "collections"), Path.Combine("Data", "collections"));

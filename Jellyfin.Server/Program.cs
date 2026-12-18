@@ -21,6 +21,7 @@ using Jellyfin.Server.Implementations.SystemBackupService;
 using Jellyfin.Server.Migrations;
 using Jellyfin.Server.Migrations.Stages;
 using Jellyfin.Server.ServerSetupApp;
+using Jellyfin.Server.Storage;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Common.Net;
 using MediaBrowser.Controller;
@@ -121,6 +122,28 @@ namespace Jellyfin.Server
                 return;
             }
 
+            var storageLogger = _loggerFactory.CreateLogger<S3Storage>();
+            var storage = new S3Storage(
+                startupConfig.GetSection("S3").Get<S3Options>() ?? new S3Options(),
+                storageLogger,
+                static () => _jellyfinHost?.Services.GetService<IHostApplicationLifetime>()?.StopApplication());
+            await using var storageLifetime = storage.ConfigureAwait(false);
+            try
+            {
+                appPaths = await storage.StartAsync(appPaths, options).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                storageLogger.LogCritical(ex, "Could not initialize S3 primary storage");
+                Environment.ExitCode = 1;
+                return;
+            }
+
+            if (options.MigrateS3 || options.ImportS3Media is not null)
+            {
+                return;
+            }
+
             _setupServer = new SetupServer(static () => _jellyfinHost?.Services?.GetService<INetworkManager>(), appPaths, static () => _appHost, _loggerFactory, startupConfig);
             await _setupServer.RunAsync().ConfigureAwait(false);
             _logger = _loggerFactory.CreateLogger("Main");
@@ -164,6 +187,7 @@ namespace Jellyfin.Server
 
             do
             {
+                storage.EnsureMounted();
                 await StartServer(appPaths, options, startupConfig).ConfigureAwait(false);
 
                 if (_restartOnShutdown)
@@ -415,6 +439,7 @@ namespace Jellyfin.Server
                 .AddInMemoryCollection(inMemoryDefaultConfig)
                 .AddJsonFile(LoggingConfigFileDefault, optional: false, reloadOnChange: true)
                 .AddJsonFile(LoggingConfigFileSystem, optional: true, reloadOnChange: true)
+                .AddJsonFile("s3.json", optional: true, reloadOnChange: false)
                 .AddJsonFile("scim.json", optional: true, reloadOnChange: false)
                 .AddJsonFile("oauth.json", optional: true, reloadOnChange: false)
                 .AddEnvironmentVariables("JELLYFIN_")

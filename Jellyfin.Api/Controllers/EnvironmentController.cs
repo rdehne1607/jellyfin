@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using Jellyfin.Api.Models.EnvironmentDtos;
 using MediaBrowser.Common.Api;
+using MediaBrowser.Common.Configuration;
 using MediaBrowser.Common.Extensions;
 using MediaBrowser.Model.IO;
 using Microsoft.AspNetCore.Authorization;
@@ -24,6 +25,7 @@ public class EnvironmentController : BaseJellyfinApiController
     private const string UncStartPrefix = @"\\";
 
     private readonly IFileSystem _fileSystem;
+    private readonly IApplicationPaths _paths;
     private readonly ILogger<EnvironmentController> _logger;
 
     /// <summary>
@@ -31,9 +33,11 @@ public class EnvironmentController : BaseJellyfinApiController
     /// </summary>
     /// <param name="fileSystem">Instance of the <see cref="IFileSystem"/> interface.</param>
     /// <param name="logger">Instance of the <see cref="ILogger{EnvironmentController}"/> interface.</param>
-    public EnvironmentController(IFileSystem fileSystem, ILogger<EnvironmentController> logger)
+    /// <param name="paths">Server storage paths.</param>
+    public EnvironmentController(IFileSystem fileSystem, ILogger<EnvironmentController> logger, IApplicationPaths paths)
     {
         _fileSystem = fileSystem;
+        _paths = paths;
         _logger = logger;
     }
 
@@ -136,7 +140,10 @@ public class EnvironmentController : BaseJellyfinApiController
     [ProducesResponseType(StatusCodes.Status200OK)]
     public IEnumerable<FileSystemEntryInfo> GetDrives()
     {
-        return _fileSystem.GetDrives().Select(d => new FileSystemEntryInfo(d.Name, d.FullName, FileSystemEntryType.Directory));
+        var drives = _fileSystem.GetDrives().Select(d => new FileSystemEntryInfo(d.Name, d.FullName, FileSystemEntryType.Directory));
+        return _paths.S3MediaPath is { } media
+            ? drives.Prepend(new FileSystemEntryInfo("S3 media", media, FileSystemEntryType.Directory) { IsDefaultMediaLocation = true })
+            : drives;
     }
 
     /// <summary>
@@ -148,6 +155,11 @@ public class EnvironmentController : BaseJellyfinApiController
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<string?> GetParentPath([FromQuery, Required] string path)
     {
+        if (_paths.S3MediaPath is { } media && Path.TrimEndingDirectorySeparator(path).Equals(media, StringComparison.Ordinal))
+        {
+            return NoContent();
+        }
+
         string? parent = Path.GetDirectoryName(path);
         if (string.IsNullOrEmpty(parent))
         {

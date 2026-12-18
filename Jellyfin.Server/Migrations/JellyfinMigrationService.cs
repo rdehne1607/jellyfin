@@ -326,7 +326,7 @@ internal class JellyfinMigrationService
                             migrationLogger.LogInformation("Attempt to rollback librarydb.");
                             try
                             {
-                                var libraryDbPath = Path.Combine(_applicationPaths.DataPath, DbFilename);
+                                var libraryDbPath = Path.Combine(_applicationPaths.DatabaseDirectory, DbFilename);
                                 File.Move(_backupKey.LibraryDb, libraryDbPath, true);
                             }
                             catch (Exception inner)
@@ -449,7 +449,7 @@ internal class JellyfinMigrationService
         {
             logger.LogInformation("A migration will attempt to modify the library.db, will attempt to backup the file now.");
             // for legacy migrations that still operates on the library.db
-            var libraryDbPath = Path.Combine(_applicationPaths.DataPath, DbFilename);
+            var libraryDbPath = Path.Combine(_applicationPaths.DatabaseDirectory, DbFilename);
             if (File.Exists(libraryDbPath))
             {
                 for (int i = 1; ; i++)
@@ -477,7 +477,7 @@ internal class JellyfinMigrationService
             }
             else
             {
-                logger.LogError("Cannot make a backup of {Library} at path {BackupPath} because file could not be found at {LibraryPath}", DbFilename, libraryDbPath, _applicationPaths.DataPath);
+                logger.LogError("Cannot make a backup of {Library} at path {BackupPath} because file could not be found at {LibraryPath}", DbFilename, libraryDbPath, _applicationPaths.DatabaseDirectory);
             }
         }
 
