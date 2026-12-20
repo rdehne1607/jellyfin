@@ -498,7 +498,7 @@ public class UserController : BaseJellyfinApiController
             return NotFound();
         }
 
-        if (!RequestHelpers.AssertCanUpdateUser(User, user))
+        if (requestUserId != User.GetUserId() && !User.IsInRole(UserRoles.Administrator))
         {
             return StatusCode(StatusCodes.Status403Forbidden, "User configuration update not allowed");
         }
