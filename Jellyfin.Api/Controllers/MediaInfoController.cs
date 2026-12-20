@@ -85,7 +85,9 @@ public class MediaInfoController : BaseJellyfinApiController
             return NotFound();
         }
 
-        return await _mediaInfoHelper.GetPlaybackInfo(item, user, Request).ConfigureAwait(false);
+        var info = await _mediaInfoHelper.GetPlaybackInfo(item, user, Request).ConfigureAwait(false);
+        PreferLibraryVersion(info, null, null);
+        return info;
     }
 
     /// <summary>
@@ -219,38 +221,7 @@ public class MediaInfoController : BaseJellyfinApiController
             _mediaInfoHelper.SortMediaSources(info, maxStreamingBitrate, item.Id);
         }
 
-        if (string.IsNullOrEmpty(mediaSourceId) && info.MediaSources.Count > 1
-            && Environment.GetEnvironmentVariable("MEDIA_DUAL_QUALITY") == "1")
-        {
-            // Only trust the server-normalized peer. A proxy or pod address is
-            // never considered local unless explicitly included by the operator.
-            var peer = HttpContext.GetNormalizedRemoteIP();
-            if (peer?.IsIPv4MappedToIPv6 == true)
-            {
-                peer = peer.MapToIPv4();
-            }
-
-            var lan = (Environment.GetEnvironmentVariable("MEDIA_LAN_CIDRS") ?? string.Empty)
-                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            var client = User.GetClient() ?? string.Empty;
-            var tv = new[] { "Android TV", "AndroidTV", "DesktopTV", "Desktop TV", "Tizen", "webOS", "Roku", "tvOS" }
-                .Any(token => client.Contains(token, StringComparison.OrdinalIgnoreCase));
-            var localTv = tv && peer is not null && lan.Any(cidr => System.Net.IPNetwork.TryParse(cidr, out var network) && network.Contains(peer));
-            // Keep Jellyfin's direct play and bitrate ranking inside each tier.
-            // An explicit MediaSourceId (including an edition choice) always wins.
-            info.MediaSources = info.MediaSources.OrderBy(source =>
-            {
-                var video = source.VideoStream;
-                if (video is null || (video.Width is null && video.Height is null))
-                {
-                    return 2;
-                }
-
-                var uhd = video.Width >= 3000 || video.Height >= 2000;
-                var withinBudget = !maxStreamingBitrate.HasValue || !source.Bitrate.HasValue || source.Bitrate <= maxStreamingBitrate;
-                return uhd == (localTv && withinBudget) ? 0 : 1;
-            }).ToArray();
-        }
+        PreferLibraryVersion(info, mediaSourceId, maxStreamingBitrate);
 
         if (autoOpenLiveStream.Value)
         {
@@ -378,6 +349,49 @@ public class MediaInfoController : BaseJellyfinApiController
         finally
         {
             ArrayPool<byte>.Shared.Return(buffer);
+        }
+    }
+
+    private void PreferLibraryVersion(PlaybackInfoResponse info, string? mediaSourceId, long? maxStreamingBitrate)
+    {
+        if (string.IsNullOrEmpty(mediaSourceId) && info.MediaSources.Count > 1
+            && Environment.GetEnvironmentVariable("MEDIA_DUAL_QUALITY") == "1")
+        {
+            // Only trust the server-normalized peer. A proxy or pod address is
+            // never considered local unless explicitly included by the operator.
+            var peer = HttpContext.GetNormalizedRemoteIP();
+            if (peer?.IsIPv4MappedToIPv6 == true)
+            {
+                peer = peer.MapToIPv4();
+            }
+
+            var lan = (Environment.GetEnvironmentVariable("MEDIA_LAN_CIDRS") ?? string.Empty)
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var client = User.GetClient() ?? string.Empty;
+            var tv = new[] { "Android TV", "AndroidTV", "DesktopTV", "Desktop TV", "Tizen", "webOS", "Roku", "tvOS" }
+                .Any(token => client.Contains(token, StringComparison.OrdinalIgnoreCase));
+            var localTv = tv && peer is not null && lan.Any(cidr => System.Net.IPNetwork.TryParse(cidr, out var network) && network.Contains(peer));
+            // Preserve Jellyfin's existing order among equivalent sources.
+            // An explicit MediaSourceId (including an edition choice) always wins.
+            info.MediaSources = info.MediaSources.OrderBy(source =>
+            {
+                var video = source.VideoStream;
+                if (video is null || (video.Width is null && video.Height is null))
+                {
+                    return 5;
+                }
+
+                var uhd = video.Width >= 3000 || video.Height >= 2000;
+                var withinBudget = !maxStreamingBitrate.HasValue || !source.Bitrate.HasValue || source.Bitrate <= maxStreamingBitrate;
+                if (uhd)
+                {
+                    return localTv && withinBudget ? 0 : 4;
+                }
+
+                var hd = video.Height >= 1080 || video.Width >= 1920;
+                return withinBudget ? (hd ? 1 : 2) : 3;
+            }).ThenBy(source => source.Path?.Contains("/Editions/", StringComparison.OrdinalIgnoreCase) == true ? 1 : 0)
+                .ToArray();
         }
     }
 }
