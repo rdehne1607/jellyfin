@@ -627,6 +627,12 @@ namespace Emby.Server.Implementations.Library
 
         private void DeleteItemPath(BaseItem item, bool isRequiredForDelete, FileSystemMetadata fileSystemInfo)
         {
+            if (MediaStorage.MediaStore.Owns(fileSystemInfo.FullName))
+            {
+                MediaStorage.MediaStore.Delete(fileSystemInfo.FullName, fileSystemInfo.IsDirectory, true);
+                return;
+            }
+
             if (Directory.Exists(fileSystemInfo.FullName) || File.Exists(fileSystemInfo.FullName))
             {
                 try
@@ -3886,7 +3892,7 @@ namespace Emby.Server.Implementations.Library
                     }
                 }
 
-                var invalidpath = mediaPathInfos.FirstOrDefault(i => !Directory.Exists(i.Path));
+                var invalidpath = mediaPathInfos.FirstOrDefault(i => !_fileSystem.DirectoryExists(i.Path));
                 if (invalidpath is not null)
                 {
                     throw new ArgumentException("The specified path does not exist: " + invalidpath.Path + ".");
@@ -4015,6 +4021,11 @@ namespace Emby.Server.Implementations.Library
         private bool IsObjectStorageMedia(string path)
         {
             var paths = _configurationManager.ApplicationPaths;
+            if (MediaStorage.MediaStore.Owns(path))
+            {
+                return true;
+            }
+
             if (paths.S3MediaPath is not { } media)
             {
                 return false;
@@ -4048,7 +4059,7 @@ namespace Emby.Server.Implementations.Library
                 throw new ArgumentException(nameof(path));
             }
 
-            if (!Directory.Exists(path))
+            if (!_fileSystem.DirectoryExists(path))
             {
                 throw new FileNotFoundException("The path does not exist.");
             }

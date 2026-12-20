@@ -70,3 +70,7 @@ to perform administrative actions after setup.
 
 Run the listener integration test from the repository root with
 `dotnet test tests/Jellyfin.Server.Integration.Tests --filter FullyQualifiedName~PrivateListenerTests`.
+
+## Combined native storage build
+
+The combined image serves the rebuilt client on both listeners. Use the private listener for `/media-settings`, `/media-settings.js` and SCIM. The settings key lives in `/config/media-native/jellyfin/admin.key` in this image. Keep the configuration volume private. For an installed application, set `JELLYFIN_AdminPort` explicitly to enable the split.

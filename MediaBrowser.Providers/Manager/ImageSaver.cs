@@ -285,7 +285,7 @@ namespace MediaBrowser.Providers.Manager
                 _libraryMonitor.ReportFileSystemChangeBeginning(path);
                 _libraryMonitor.ReportFileSystemChangeBeginning(parentFolder);
 
-                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                MediaStorage.MediaStore.CreateFolder(Path.GetDirectoryName(path));
 
                 _fileSystem.SetAttributes(path, false, false);
 
@@ -297,7 +297,7 @@ namespace MediaBrowser.Providers.Manager
                     fileStreamOptions.PreallocationSize = source.Length;
                 }
 
-                var fs = new FileStream(path, fileStreamOptions);
+                var fs = MediaStorage.MediaStore.Owns(path) ? MediaStorage.MediaStore.Open(path, FileMode.Create) : new FileStream(path, fileStreamOptions);
                 await using (fs.ConfigureAwait(false))
                 {
                     await source.CopyToAsync(fs, cancellationToken).ConfigureAwait(false);

@@ -1,0 +1,10 @@
+[
+  {
+    "uri": "s3://replace-with-your-bucket/jellyfin-media",
+    "mount": "/srv/media/jellyfin-media",
+    "cache": "/var/cache/media-s3/jellyfin",
+    "region": "us-east-1",
+    "cacheGiB": 20,
+    "readOnly": false
+  }
+]

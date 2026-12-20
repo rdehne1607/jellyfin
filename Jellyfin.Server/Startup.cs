@@ -70,6 +70,33 @@ namespace Jellyfin.Server
         public void ConfigureServices(IServiceCollection services)
         {
             var oauth = _configuration.GetSection("OAuth").Get<OAuthOptions>() ?? new OAuthOptions();
+            var browserId = Environment.GetEnvironmentVariable("MEDIA_OAUTH_LOGIN_ID");
+            if (!string.IsNullOrEmpty(browserId))
+            {
+                try
+                {
+                    var candidate = new OAuthOptions
+                    {
+                        Enabled = true,
+                        ClientId = browserId,
+                        ClientSecret = Environment.GetEnvironmentVariable("MEDIA_OAUTH_LOGIN_SECRET") ?? string.Empty,
+                        Resource = Environment.GetEnvironmentVariable("MEDIA_OAUTH_RESOURCE") ?? string.Empty,
+                        Issuer = Environment.GetEnvironmentVariable("MEDIA_OAUTH_ISSUER") ?? string.Empty,
+                        Scope = Environment.GetEnvironmentVariable("MEDIA_OAUTH_JELLY_SCOPE") ?? "openid jellyfin",
+                        Clients = System.Text.Json.JsonSerializer.Deserialize<System.Collections.Generic.Dictionary<string, string>>(
+                            Environment.GetEnvironmentVariable("MEDIA_OAUTH_JELLY_CLIENTS") ?? "{}") ?? [],
+                        Users = System.Text.Json.JsonSerializer.Deserialize<OAuthUser[]>(
+                            Environment.GetEnvironmentVariable("MEDIA_OAUTH_JELLY_USERS") ?? "[]") ?? []
+                    };
+                    candidate.Validate();
+                    oauth = candidate;
+                }
+                catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidOperationException)
+                {
+                    Console.Error.WriteLine("Invalid browser OAuth settings. Retaining the server configuration.");
+                }
+            }
+
             oauth.Validate();
             services.AddSingleton(oauth);
             services.AddSingleton<OAuthService>();
@@ -81,7 +108,16 @@ namespace Jellyfin.Server
                 .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false });
 
             var scim = _configuration.GetSection("Scim").Get<ScimOptions>() ?? new ScimOptions();
-            scim.Validate(oauth);
+            MediaOAuth.NativeSettings.ConfigureScim(scim);
+            try
+            {
+                scim.Validate(oauth);
+            }
+            catch (InvalidOperationException) when (MediaOAuth.NativeSettings.HasScimOverride)
+            {
+                Console.Error.WriteLine("SCIM disabled. Validate directory credentials, issuer, role mappings and OAuth in server settings.");
+                scim = new ScimOptions();
+            }
             services.AddSingleton(scim);
             services.AddSingleton<ScimSubjectResolver>();
             services.AddSingleton<ScimDirectory>();
@@ -287,7 +323,11 @@ namespace Jellyfin.Server
                 mainApp.UseAuthentication();
                 mainApp.UseWhen(
                     context => !_adminPort.HasValue || context.Connection.LocalPort == _adminPort.Value,
-                    branch => branch.UseJellyfinApiSwagger(_serverConfigurationManager));
+                    branch =>
+                    {
+                        MediaOAuth.NativeSettings.Use(branch);
+                        branch.UseJellyfinApiSwagger(_serverConfigurationManager);
+                    });
                 mainApp.UseQueryStringDecoding();
                 mainApp.UseRouting();
                 if (_adminPort.HasValue)

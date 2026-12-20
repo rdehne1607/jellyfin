@@ -52,6 +52,23 @@ namespace Jellyfin.Server.Implementations.Security
 
         public async Task<AuthorizationInfo> GetAuthorizationInfo(HttpRequest requestContext)
         {
+            var service = await ServiceOAuth.AuthenticateClientAsync(
+                requestContext.Headers.Authorization.ToString(), requestContext.HttpContext.RequestAborted).ConfigureAwait(false);
+            if (service is not null)
+            {
+                // Preserve normal API-key semantics without exposing bearer credentials in session data.
+                return new AuthorizationInfo
+                {
+                    Client = service,
+                    DeviceId = _serverApplicationHost.SystemId,
+                    Device = _serverApplicationHost.Name,
+                    Version = _serverApplicationHost.ApplicationVersionString,
+                    Token = "oauth-service:" + service,
+                    IsApiKey = true,
+                    IsAuthenticated = true
+                };
+            }
+
             var auth = GetAuthorizationDictionary(requestContext);
             var authInfo = await GetAuthorizationInfoFromDictionary(auth, requestContext.Headers, requestContext.Query).ConfigureAwait(false);
             return authInfo;

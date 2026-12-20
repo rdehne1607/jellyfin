@@ -1,0 +1,19 @@
+FROM docker.io/library/alpine:3.23 AS server
+RUN apk add --no-cache minio
+USER 1000:1000
+CMD ["minio","server","/tmp/minio","--address","127.0.0.1:9000","--console-address","127.0.0.1:9001"]
+
+FROM docker.io/library/alpine:3.23 AS python
+RUN apk add --no-cache 7zip py3-boto3 py3-pip py3-wheel py3-setuptools python3-dev build-base libffi-dev openssl-dev zlib-dev jpeg-dev libxml2-dev libxslt-dev py3-numpy py3-pillow py3-lxml py3-cryptography py3-psutil py3-orjson py3-brotli py3-cffi py3-requests
+USER 1000:1000
+
+FROM docker.io/library/alpine:3.23 AS torrent
+RUN apk add --no-cache build-base linux-headers cmake ninja pkgconf curl-dev openssl-dev zlib-dev inih-dev pugixml-dev nlohmann-json boost-dev qt6-qtbase-dev qt6-qttools-dev libtorrent-rasterbar-dev git
+RUN apk add --no-cache qt6-qtbase-private-dev inih-inireader-dev
+USER 1000:1000
+
+FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS managed
+RUN apk add --no-cache bash icu-libs icu-data-full
+RUN apk add --no-cache sqlite-libs fontconfig font-dejavu ffmpeg
+ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+USER 1000:1000

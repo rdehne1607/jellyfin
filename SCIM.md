@@ -2,7 +2,17 @@
 
 Jellyfin can sync users, groups and roles from an HTTPS SCIM 2.0 directory, receive provisioning requests from an identity provider, or do both. Both paths are disabled by default. They use the same account rules and separate credentials. Complete Jellyfin setup with a local administrator first.
 
-## Setup
+## Setup in the web UI
+
+After [building the server](STORAGE.md), open Jellyfin’s base URL followed by `/media-settings`. Unlock with the service account’s `admin.key` and find **SCIM 2.0 · Jellyfin**. Keep a local recovery administrator and back up the database before upgrading.
+
+1. Select **Enabled**. For inbound provisioning set a unique random provisioning token of at least 32 characters. Configure the identity provider with the Jellyfin base URL followed by `/scim/v2` and that bearer token.
+2. For imports enter the HTTPS directory base URL and a separate directory token or the OAuth scope for the configured service client. Set page size, filter, group sync and subject matching as needed. Keep role and group mappings in `scim.json`.
+3. Save and restart Jellyfin. Preview imports as an administrator with `POST /SCIM/Import?dryRun=true` before enabling scheduled imports. Test provisioning with a disposable non-administrator account.
+
+**Enabled** replaces the corresponding server fields, including empty fields. **Disabled** turns off SCIM. **Use server configuration** restores file and environment control on restart. The web settings file contains credentials in plaintext and must remain private. Blank token inputs preserve saved secrets unless cleared explicitly.
+
+## Setup using server configuration
 
 Back up the database before upgrading. The SQLite and PostgreSQL migrations add `ScimIdentities`, `ScimGroups` and `ScimGroupMembers` tables. Existing SCIM identities start with empty roles and memberships. Create `scim.json` beside `system.xml` in Jellyfin's configuration directory. Restart Jellyfin after changing settings.
 

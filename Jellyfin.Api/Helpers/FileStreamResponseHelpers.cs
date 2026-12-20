@@ -106,6 +106,11 @@ public static class FileStreamResponseHelpers
         string path,
         string contentType)
     {
+        if (MediaStorage.MediaStore.Owns(path))
+        {
+            return new FileStreamResult(MediaStorage.MediaStore.Open(path), contentType) { EnableRangeProcessing = true };
+        }
+
         return new PhysicalFileResult(path, contentType) { EnableRangeProcessing = true };
     }
 

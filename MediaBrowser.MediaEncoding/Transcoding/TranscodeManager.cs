@@ -446,7 +446,7 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
             state,
             cancellationTokenSource);
 
-        _logger.LogInformation("{Filename} {Arguments}", process.StartInfo.FileName, process.StartInfo.Arguments);
+        _logger.LogInformation("{Filename} {Arguments}", process.StartInfo.FileName, MediaStorage.MediaStore.Redact(process.StartInfo.Arguments));
 
         var logFilePrefix = "FFmpeg.Transcode-";
         if (state.VideoRequest is not null
@@ -479,7 +479,7 @@ public sealed class TranscodeManager : ITranscodeManager, IDisposable
         var commandLineLogMessageBytes = Encoding.UTF8.GetBytes(
             Environment.NewLine
             + Environment.NewLine
-            + process.StartInfo.FileName + " " + process.StartInfo.Arguments
+            + process.StartInfo.FileName + " " + MediaStorage.MediaStore.Redact(process.StartInfo.Arguments)
             + Environment.NewLine
             + Environment.NewLine);
 

@@ -10,6 +10,8 @@ using MediaBrowser.Controller.IO;
 using MediaBrowser.Model.IO;
 using Microsoft.Extensions.Logging;
 
+using MediaStorage;
+
 namespace Emby.Server.Implementations.IO
 {
     /// <summary>
@@ -153,6 +155,12 @@ namespace Emby.Server.Implementations.IO
         /// <inheritdoc />
         public void MoveDirectory(string source, string destination)
         {
+            if (MediaStore.Owns(source) || MediaStore.Owns(destination))
+            {
+                MediaStore.Transfer(source, destination, true, false);
+                return;
+            }
+
             // Make sure parent directory of target exists
             var parent = Directory.GetParent(destination);
             parent?.Create();
@@ -184,6 +192,11 @@ namespace Emby.Server.Implementations.IO
         /// <see cref="FileSystemMetadata.IsDirectory"/> property will be set to true and all other properties will reflect the properties of the directory.</remarks>
         public virtual FileSystemMetadata GetFileSystemInfo(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                return ObjectMetadata(path);
+            }
+
             // Take a guess to try and avoid two file system hits, but we'll double-check by calling Exists
             if (Path.HasExtension(path))
             {
@@ -219,6 +232,11 @@ namespace Emby.Server.Implementations.IO
         /// <para>For automatic handling of files <b>and</b> directories, use <see cref="GetFileSystemInfo"/>.</para></remarks>
         public virtual FileSystemMetadata GetFileInfo(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                return ObjectMetadata(path);
+            }
+
             var fileInfo = new FileInfo(path);
 
             return GetFileSystemMetadata(fileInfo);
@@ -234,6 +252,11 @@ namespace Emby.Server.Implementations.IO
         /// <para>For automatic handling of files <b>and</b> directories, use <see cref="GetFileSystemInfo"/>.</para></remarks>
         public virtual FileSystemMetadata GetDirectoryInfo(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                return ObjectMetadata(path);
+            }
+
             var fileInfo = new DirectoryInfo(path);
 
             return GetFileSystemMetadata(fileInfo);
@@ -356,6 +379,11 @@ namespace Emby.Server.Implementations.IO
         /// <inheritdoc />
         public virtual DateTime GetCreationTimeUtc(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                return MediaStore.Info(path).Modified;
+            }
+
             return GetCreationTimeUtc(GetFileSystemInfo(path));
         }
 
@@ -393,12 +421,22 @@ namespace Emby.Server.Implementations.IO
         /// <inheritdoc />
         public virtual DateTime GetLastWriteTimeUtc(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                return MediaStore.Info(path).Modified;
+            }
+
             return GetLastWriteTimeUtc(GetFileSystemInfo(path));
         }
 
         /// <inheritdoc />
         public virtual void SetHidden(string path, bool isHidden)
         {
+            if (MediaStore.Owns(path))
+            {
+                return;
+            }
+
             if (!OperatingSystem.IsWindows())
             {
                 return;
@@ -423,6 +461,11 @@ namespace Emby.Server.Implementations.IO
         /// <inheritdoc />
         public virtual void SetAttributes(string path, bool isHidden, bool readOnly)
         {
+            if (MediaStore.Owns(path))
+            {
+                return;
+            }
+
             if (!OperatingSystem.IsWindows())
             {
                 return;
@@ -544,6 +587,12 @@ namespace Emby.Server.Implementations.IO
         /// <inheritdoc />
         public virtual void DeleteFile(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                MediaStore.Delete(path);
+                return;
+            }
+
             SetAttributes(path, false, false);
             File.Delete(path);
         }
@@ -569,6 +618,11 @@ namespace Emby.Server.Implementations.IO
         /// <inheritdoc />
         public virtual IEnumerable<FileSystemMetadata> GetDirectories(string path, bool recursive = false)
         {
+            if (MediaStore.Owns(path))
+            {
+                return MediaStore.Entries(path, true, recursive).Select(ObjectMetadata);
+            }
+
             return ToMetadata(new DirectoryInfo(path).EnumerateDirectories("*", GetEnumerationOptions(recursive)));
         }
 
@@ -593,6 +647,14 @@ namespace Emby.Server.Implementations.IO
         /// <inheritdoc />
         public virtual IEnumerable<FileSystemMetadata> GetFiles(string path, string searchPattern, IReadOnlyList<string>? extensions, bool enableCaseSensitiveExtensions, bool recursive = false)
         {
+            if (MediaStore.Owns(path))
+            {
+                return MediaStore.Entries(path, false, recursive)
+                    .Where(p => System.IO.Enumeration.FileSystemName.MatchesSimpleExpression(searchPattern, Path.GetFileName(p), false))
+                    .Where(p => extensions == null || extensions.Count == 0 || extensions.Contains(Path.GetExtension(p), enableCaseSensitiveExtensions ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase))
+                    .Select(ObjectMetadata);
+            }
+
             if (!Directory.Exists(path))
             {
                 _logger.LogWarning("Directory does not exist: {Path}", path);
@@ -632,6 +694,11 @@ namespace Emby.Server.Implementations.IO
         /// <inheritdoc />
         public virtual IEnumerable<FileSystemMetadata> GetFileSystemEntries(string path, bool recursive = false)
         {
+            if (MediaStore.Owns(path))
+            {
+                return MediaStore.Entries(path, null, recursive).Select(ObjectMetadata);
+            }
+
             // Note: any of unhandled exceptions thrown by this method may cause the caller to believe the whole path is not accessible.
             // But what causing the exception may be a single file under that path. This could lead to unexpected behavior.
             // For example, the scanner will remove everything in that path due to unhandled errors.
@@ -649,6 +716,11 @@ namespace Emby.Server.Implementations.IO
         /// <inheritdoc />
         public virtual IEnumerable<string> GetDirectoryPaths(string path, bool recursive = false)
         {
+            if (MediaStore.Owns(path))
+            {
+                return MediaStore.Entries(path, true, recursive);
+            }
+
             return Directory.EnumerateDirectories(path, "*", GetEnumerationOptions(recursive));
         }
 
@@ -661,6 +733,11 @@ namespace Emby.Server.Implementations.IO
         /// <inheritdoc />
         public virtual IEnumerable<string> GetFilePaths(string path, string[]? extensions, bool enableCaseSensitiveExtensions, bool recursive = false)
         {
+            if (MediaStore.Owns(path))
+            {
+                return GetFiles(path, "*", extensions, enableCaseSensitiveExtensions, recursive).Select(f => f.FullName);
+            }
+
             var enumerationOptions = GetEnumerationOptions(recursive);
 
             // On linux and macOS the search pattern is case-sensitive
@@ -692,6 +769,11 @@ namespace Emby.Server.Implementations.IO
         /// <inheritdoc />
         public virtual IEnumerable<string> GetFileSystemEntryPaths(string path, bool recursive = false)
         {
+            if (MediaStore.Owns(path))
+            {
+                return MediaStore.Entries(path, null, recursive);
+            }
+
             try
             {
                 return Directory.EnumerateFileSystemEntries(path, "*", GetEnumerationOptions(recursive));
@@ -706,13 +788,43 @@ namespace Emby.Server.Implementations.IO
         /// <inheritdoc />
         public virtual bool DirectoryExists(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                return MediaStore.Exists(path, true);
+            }
+
             return Directory.Exists(path);
         }
 
         /// <inheritdoc />
         public virtual bool FileExists(string path)
         {
+            if (MediaStore.Owns(path))
+            {
+                return MediaStore.Exists(path, false);
+            }
+
             return File.Exists(path);
+        }
+
+        private static FileSystemMetadata ObjectMetadata(string path)
+        {
+            var item = new FileSystemMetadata { FullName = path, Name = Path.GetFileName(path), Extension = Path.GetExtension(path) };
+            try
+            {
+                var info = MediaStore.Info(path);
+                item.IsDirectory = info.Folder;
+                item.Length = info.Size;
+                item.CreationTimeUtc = info.Modified;
+                item.LastWriteTimeUtc = info.Modified;
+                item.Exists = true;
+            }
+            catch (FileNotFoundException)
+            {
+                item.Exists = false;
+            }
+
+            return item;
         }
 
         private EnumerationOptions GetEnumerationOptions(bool recursive)

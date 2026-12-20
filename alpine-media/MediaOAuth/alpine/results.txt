@@ -1,0 +1,126 @@
+Selected successful build and test output, Alpine x86-64, MinIO RELEASE.2025-10-15T17-29-55Z
+
+[Radarr]
+Radarr production UI build passed
+linux-musl-x64 net10.0
+Radarr .NET SDK provider passed
+Radarr primary-ro passed
+Radarr streamed 1 GiB + 123 bytes each way
+Radarr primary passed
+Radarr primary-ro MinIO post-check passed ['primary-ro/artist/track.flac']
+Radarr primary MinIO post-check passed ['primary/artist/track.flac', 'primary/transfer.bin']
+Radarr 1073741947 MinIO SHA-256 d7dabee0584b5ca08fe9d446f0199947d26f0450bd8ea36adb28e77413ee59bf ETag "52e0ae552601b90f97626b209c4470b4-65"
+Radarr live settings load passed
+Radarr 17878 HTML and 3 linked assets passed
+
+[Sonarr]
+Sonarr production UI build passed
+linux-musl-x64 net10.0
+Sonarr .NET SDK provider passed
+Sonarr primary-ro passed
+Sonarr streamed 1 GiB + 123 bytes each way
+Sonarr primary passed
+Sonarr primary-ro MinIO post-check passed ['primary-ro/artist/track.flac']
+Sonarr primary MinIO post-check passed ['primary/artist/track.flac', 'primary/transfer.bin']
+Sonarr 1073741947 MinIO SHA-256 d7dabee0584b5ca08fe9d446f0199947d26f0450bd8ea36adb28e77413ee59bf ETag "52e0ae552601b90f97626b209c4470b4-65"
+Sonarr live settings load passed
+Sonarr 18989 HTML and 2 linked assets passed
+
+[Lidarr]
+Lidarr production UI build passed
+linux-musl-x64 net10.0
+Lidarr .NET SDK provider passed
+Lidarr primary-ro passed
+Lidarr streamed 1 GiB + 123 bytes each way
+Lidarr primary passed
+Lidarr primary-ro MinIO post-check passed ['primary-ro/artist/track.flac']
+Lidarr primary MinIO post-check passed ['primary/artist/track.flac', 'primary/transfer.bin']
+Lidarr 1073741947 MinIO SHA-256 d7dabee0584b5ca08fe9d446f0199947d26f0450bd8ea36adb28e77413ee59bf ETag "52e0ae552601b90f97626b209c4470b4-65"
+Lidarr live settings load passed
+Lidarr 18686 HTML and 3 linked assets passed
+
+[Readarr]
+Readarr production UI build passed
+linux-musl-x64 net10.0
+Readarr .NET SDK provider passed
+Readarr primary-ro passed
+Readarr streamed 1 GiB + 123 bytes each way
+Readarr primary passed
+Readarr primary-ro MinIO post-check passed ['primary-ro/artist/track.flac']
+Readarr primary MinIO post-check passed ['primary/artist/track.flac', 'primary/transfer.bin']
+Readarr 1073741947 MinIO SHA-256 d7dabee0584b5ca08fe9d446f0199947d26f0450bd8ea36adb28e77413ee59bf ETag "52e0ae552601b90f97626b209c4470b4-65"
+Readarr live settings load passed
+Readarr 18787 HTML and 3 linked assets passed
+
+[Ombi]
+Ombi production UI build passed
+linux-musl-x64 net10.0
+Ombi .NET SDK provider passed
+Ombi primary-ro passed
+Ombi streamed 1 GiB + 123 bytes each way
+Ombi primary passed
+Ombi primary-ro MinIO post-check passed ['primary-ro/artist/track.flac']
+Ombi primary MinIO post-check passed ['primary/artist/track.flac', 'primary/transfer.bin']
+Ombi 1073741947 MinIO SHA-256 d7dabee0584b5ca08fe9d446f0199947d26f0450bd8ea36adb28e77413ee59bf ETag "52e0ae552601b90f97626b209c4470b4-65"
+Ombi live settings load passed
+Ombi 15000 HTML and 5 linked assets passed
+
+[Bazarr]
+Bazarr production UI build passed
+Bazarr Python integration passed
+Bazarr primary-ro passed
+Bazarr streamed 1 GiB + 123 bytes each way
+Bazarr primary passed
+Bazarr primary-ro MinIO post-check passed ['primary-ro/artist/track.flac']
+Bazarr primary MinIO post-check passed ['primary/artist/track.flac', 'primary/completed/', 'primary/transfer.bin']
+Bazarr 1073741947 MinIO SHA-256 d7dabee0584b5ca08fe9d446f0199947d26f0450bd8ea36adb28e77413ee59bf ETag "52e0ae552601b90f97626b209c4470b4-65"
+Bazarr live settings load passed
+Bazarr 16767 HTML and 6 linked assets passed
+
+[sabnzbd]
+sabnzbd Python integration passed
+sabnzbd primary-ro passed
+sabnzbd streamed 1 GiB + 123 bytes each way
+sabnzbd primary passed
+sabnzbd primary-ro MinIO post-check passed ['primary-ro/artist/track.flac']
+sabnzbd primary MinIO post-check passed ['primary/artist/track.flac', 'primary/completed/', 'primary/transfer.bin']
+sabnzbd 1073741947 MinIO SHA-256 d7dabee0584b5ca08fe9d446f0199947d26f0450bd8ea36adb28e77413ee59bf ETag "52e0ae552601b90f97626b209c4470b4-65"
+sabnzbd live settings load passed
+sabnzbd 18080 HTML and 4 linked assets passed
+
+[qBittorrent]
+qBittorrent primary-ro passed
+qBittorrent large S3 to local to S3 relocation passed
+qBittorrent streamed 1 GiB + 123 bytes each way
+qBittorrent libtorrent multi-file piece test passed
+qBittorrent primary passed
+qBittorrent primary-ro MinIO post-check passed ['primary-ro/artist/track.flac']
+qBittorrent primary MinIO post-check passed ['primary/artist/track.flac', 'primary/transfer.bin']
+qBittorrent 1073741947 MinIO SHA-256 d7dabee0584b5ca08fe9d446f0199947d26f0450bd8ea36adb28e77413ee59bf ETag "52e0ae552601b90f97626b209c4470b4-65"
+qBittorrent 18289 HTML and 29 linked assets passed
+Running qBittorrent v5.4.0alpha1
+qBittorrent live settings load passed
+upload.bin automatic completion passed
+MinIO source version and delete marker verified
+download.bin automatic completion passed
+Local source removed and destination SHA-256 matched
+
+[jellyfin]
+jellyfin-web production UI build passed
+linux-musl-x64 net10.0
+Jellyfin private MinIO test and configuration save passed
+Jellyfin active primary root and masked credentials after restart passed
+jellyfin 8097 HTML and 32 linked assets passed
+jellyfin 8096 HTML and 32 linked assets passed
+Jellyfin split listener checks passed
+Jellyfin private setup, login and live MinIO directory listing passed
+Jellyfin public viewer login and admin token rejection passed
+jellyfin .NET SDK provider passed
+jellyfin primary-ro passed
+jellyfin streamed 1 GiB + 123 bytes each way
+jellyfin primary passed
+jellyfin primary-ro MinIO post-check passed ['primary-ro/artist/track.flac']
+jellyfin primary MinIO post-check passed ['primary/artist/track.flac', 'primary/transfer.bin']
+jellyfin 1073741947 MinIO SHA-256 d7dabee0584b5ca08fe9d446f0199947d26f0450bd8ea36adb28e77413ee59bf ETag "52e0ae552601b90f97626b209c4470b4-65"
+Jellyfin library scan from MinIO passed
+Jellyfin HTTP 206 range and full WAV streaming matched MinIO bytes

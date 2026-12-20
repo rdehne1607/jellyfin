@@ -1,0 +1,10 @@
+[
+  {
+    "uri": "s3://replace-with-your-bucket/music",
+    "mount": "/srv/media/music",
+    "cache": "/var/cache/media-s3/lidarr",
+    "region": "us-east-1",
+    "cacheGiB": 20,
+    "readOnly": false
+  }
+]

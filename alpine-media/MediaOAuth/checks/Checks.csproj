@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>annotations</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.14" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.16" />
+    <Compile Include="../../Lidarr/src/Lidarr.Http/Authentication/BrowserOAuth.cs" Link="BrowserOAuth.cs" />
+    <Compile Include="../../Radarr/src/NzbDrone.Common/ServiceOAuth.cs" Link="ServiceOAuth.cs" />
+    <Compile Include="../../jellyfin/Jellyfin.Server.Implementations/Security/ServiceOAuth.cs" Link="JellyfinOAuth.cs" />
+  </ItemGroup>
+</Project>
