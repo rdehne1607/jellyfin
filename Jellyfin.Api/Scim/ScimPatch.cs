@@ -30,6 +30,11 @@ public sealed record ScimPatch(ScimPatch.Operation[]? Operations)
             case "active" when value.ValueKind == JsonValueKind.String && bool.TryParse(value.GetString(), out var active):
                 user.Active = active;
                 return true;
+            // Keycloak sends these profile fields in the same patch as deactivation.
+            // Jellyfin has no corresponding account fields. They cannot change bindings or roles.
+            case "name.givenname" or "name.familyname" or "emails[primary eq true].value"
+                when value.ValueKind == JsonValueKind.String:
+                return true;
             case "username" when value.ValueKind == JsonValueKind.String:
                 user.UserName = value.GetString();
                 return true;
