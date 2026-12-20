@@ -2,6 +2,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.Json;
+using System.Text;
+using System.Security.Cryptography;
 using System.Linq;
 using System.Net;
 using Amazon;
@@ -53,6 +56,8 @@ namespace MediaStorage
 
         public static void Configure(Dictionary<string, string> config, string root)
         {
+            if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("MEDIA_LIBRARIES")))
+                root = "/libraries";
             if (Directory.Exists(root) || File.Exists(root))
             {
                 throw new IOException("Object root already exists on disk.");
@@ -63,6 +68,18 @@ namespace MediaStorage
             Prefix = config["Prefix"] + "/";
             ReadOnly = config["Mode"] == "primary-ro";
             Root = root;
+            var file = Environment.GetEnvironmentVariable("MEDIA_LIBRARIES");
+            if (string.IsNullOrEmpty(file)) return;
+            var map = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string>>>(File.ReadAllText(file));
+            if (Prefix != "refs/" || map == null || map.Count == 0) throw new IOException("Invalid library configuration.");
+            foreach (var entry in map)
+            {
+                var settings = entry.Value;
+                if (!Safe(entry.Key) || settings["Prefix"] != "refs" || settings["Mode"] != config["Mode"])
+                    throw new IOException("Inconsistent library settings.");
+                Test(settings);
+                Libraries.Add(entry.Key, (Connect(settings), settings["Bucket"]));
+            }
         }
 
         public static void Flush()
@@ -112,15 +129,65 @@ namespace MediaStorage
         public static string Redact(string arguments) =>
             arguments.Contains("X-Amz-Signature=", StringComparison.OrdinalIgnoreCase) ? "[signed object input]" : arguments;
 
-        public static string Input(string path) => Owns(path)
-            ? Client.GetPreSignedURL(new GetPreSignedUrlRequest { BucketName = Bucket, Key = Key(path), Expires = DateTime.UtcNow.AddHours(6) })
-            : path;
+        // A reference is exactly 64 lower-case hex bytes. It can never name another
+        // bucket, a pending part or a path supplied by a downloader.
+        private static readonly Dictionary<string, (AmazonS3Client Api, string Name)> Libraries = new();
+        private static bool Linked => Libraries.Count != 0;
+        private static string Library(string key) => key.Split('/')[1];
+        private static (AmazonS3Client Api, string Name) Store(string key) =>
+            Linked ? Libraries[Library(key)] : (Client, Bucket);
+
+        private static string Resolve(string key, out string revision)
+        {
+            revision = null;
+            if (!Linked) return key;
+            var store = Store(key);
+            try
+            {
+                using var result = store.Api.GetObjectAsync(new GetObjectRequest
+                {
+                    BucketName = store.Name, Key = key, ByteRange = new ByteRange(0, 64)
+                }).GetAwaiter().GetResult();
+                using var data = new MemoryStream();
+                result.ResponseStream.CopyTo(data);
+                var id = Encoding.ASCII.GetString(data.ToArray());
+                if (id.Length != 64 || id.Any(c => !"0123456789abcdef".Contains(c)))
+                    throw new IOException("Malformed library reference.");
+                revision = result.ETag;
+                return "objects/" + Library(key) + "/" + id;
+            }
+            catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound)
+            {
+                return null;
+            }
+        }
+
+        private static string Link(string key, string payload, string revision)
+        {
+            RequireWrite();
+            if (Library(key) != Library(payload)) throw new IOException("Cross-library transfer.");
+            var store = Store(key);
+            return store.Api.PutObjectAsync(new PutObjectRequest
+            {
+                BucketName = store.Name, Key = key, ContentBody = payload.Split('/')[2],
+                IfMatch = revision, IfNoneMatch = revision == null ? "*" : null
+            }).GetAwaiter().GetResult().ETag;
+        }
+
+        public static string Input(string path)
+        {
+            if (!Owns(path)) return path;
+            var key = Resolve(Key(path), out _) ?? throw new FileNotFoundException(path);
+            var store = Store(key);
+            return store.Api.GetPreSignedURL(new GetPreSignedUrlRequest
+                { BucketName = store.Name, Key = key, Expires = DateTime.UtcNow.AddHours(6) });
+        }
 
         private static GetObjectMetadataResponse Head(string key)
         {
             try
             {
-                return Client.GetObjectMetadataAsync(Bucket, key).GetAwaiter().GetResult();
+                return Store(key).Api.GetObjectMetadataAsync(Store(key).Name, key).GetAwaiter().GetResult();
             }
             catch (AmazonS3Exception ex) when (ex.StatusCode == HttpStatusCode.NotFound)
             {
@@ -132,11 +199,11 @@ namespace MediaStorage
         {
             var request = new ListObjectsV2Request
             {
-                BucketName = Bucket, Prefix = prefix, MaxKeys = limit, Delimiter = recursive ? null : "/"
+                BucketName = Store(prefix).Name, Prefix = prefix, MaxKeys = limit, Delimiter = recursive ? null : "/"
             };
             do
             {
-                var page = Client.ListObjectsV2Async(request).GetAwaiter().GetResult();
+                var page = Store(prefix).Api.ListObjectsV2Async(request).GetAwaiter().GetResult();
                 yield return page;
                 request.ContinuationToken = page.NextContinuationToken;
             }
@@ -151,7 +218,11 @@ namespace MediaStorage
                 return (true, 0, DateTime.UnixEpoch, !ReadOnly);
             }
 
-            var obj = Head(key);
+            if (Linked && key.Count(c => c == '/') == 1 && Libraries.ContainsKey(Library(key)))
+                return (true, 0, DateTime.UnixEpoch, !ReadOnly);
+            var resolved = Resolve(key, out _);
+            var obj = resolved == null ? null : Head(resolved);
+            if (Linked && resolved != null && obj == null) throw new IOException("Dangling library reference.");
             if (obj != null)
             {
                 return (false, obj.ContentLength, obj.LastModified.ToUniversalTime(), !ReadOnly);
@@ -186,6 +257,17 @@ namespace MediaStorage
         public static IEnumerable<string> Entries(string path, bool? folders = null, bool recursive = false)
         {
             var prefix = Key(path).TrimEnd('/') + "/";
+            if (Linked && prefix == Prefix)
+            {
+                foreach (var id in Libraries.Keys)
+                {
+                    var library = Path.Combine(path, id);
+                    if (folders != false) yield return library;
+                    if (recursive)
+                        foreach (var item in Entries(library, folders, true)) yield return item;
+                }
+                yield break;
+            }
             foreach (var page in Pages(prefix, false))
             {
                 if (folders != true)
@@ -241,7 +323,7 @@ namespace MediaStorage
                     throw new IOException("Object exists at folder path.");
                 }
 
-                Client.PutObjectAsync(new PutObjectRequest { BucketName = Bucket, Key = Key(path) + "/", ContentBody = string.Empty }).GetAwaiter().GetResult();
+                Store(Key(path)).Api.PutObjectAsync(new PutObjectRequest { BucketName = Store(Key(path)).Name, Key = Key(path) + "/", ContentBody = string.Empty }).GetAwaiter().GetResult();
             }
         }
 
@@ -272,13 +354,35 @@ namespace MediaStorage
                 key += "/";
             }
 
-            Client.DeleteObjectAsync(Bucket, key).GetAwaiter().GetResult();
+            Store(key).Api.DeleteObjectAsync(Store(key).Name, key).GetAwaiter().GetResult();
         }
 
         public static void Transfer(string source, string destination, bool move, bool overwrite)
         {
             if (source == destination) throw new IOException("Identical paths.");
             if (Owns(source) && move) RequireWrite();
+            if (Linked && Owns(source) && Owns(destination))
+            {
+                var from = Key(source);
+                var to = Key(destination);
+                if (Library(from) != Library(to)) throw new IOException("Cross-library transfer.");
+                var payload = Resolve(from, out var expected);
+                if (payload != null)
+                {
+                    if (Head(payload) == null) throw new IOException("Dangling library reference.");
+                    var existing = Resolve(to, out var target);
+                    if (existing != null && !overwrite) throw new IOException("Target exists.");
+                    Link(to, payload, target);
+                    // Importing a live torrent must leave its original reference intact.
+                    if (move && !from.StartsWith("refs/" + Library(from) + "/downloads/qbittorrent/", StringComparison.Ordinal))
+                    {
+                        Resolve(from, out var current);
+                        if (current != expected) throw new IOException("Source changed during rename.");
+                        Delete(source);
+                    }
+                    return;
+                }
+            }
             if (Exists(source, true))
             {
                 if (Path.GetFullPath(destination).StartsWith(Path.GetFullPath(source).TrimEnd('/') + "/", StringComparison.Ordinal))
@@ -334,7 +438,11 @@ namespace MediaStorage
         private sealed class ObjectStream : Stream
         {
             private const int Block = 16 * 1024 * 1024;
-            private readonly string _key;
+            private string _key;
+            private readonly string _reference;
+            private string _revision;
+            private readonly AmazonS3Client _api;
+            private readonly string _bucket;
             private readonly bool _write;
             private readonly Dictionary<long, (string Key, int Size)> _pending = new();
             private long _position;
@@ -349,11 +457,14 @@ namespace MediaStorage
 
             public ObjectStream(string path, FileMode mode)
             {
-                _key = Key(path);
+                _reference = Key(path);
+                if (_reference == Prefix) throw new IOException("Expected a file.");
+                (_api, _bucket) = Store(_reference);
+                _key = Resolve(_reference, out _revision);
                 _write = mode != FileMode.Open;
                 if (_write) RequireWrite();
                 if (_key == Prefix) throw new IOException("Expected a file.");
-                var meta = Head(_key);
+                var meta = _key == null ? null : Head(_key);
                 if (!_write && meta == null) throw new FileNotFoundException(path);
                 if (mode == FileMode.CreateNew && meta != null) throw new IOException("Target exists.");
                 _etag = meta?.ETag;
@@ -392,9 +503,9 @@ namespace MediaStorage
             {
                 if (!_dirty) return;
                 var size = (int)Math.Min(Block, _length - _start);
-                var key = Prefix + ".media-pending/" + Guid.NewGuid().ToString("N");
+                var key = (Linked ? "pending/" + Library(_reference) + "/" : Prefix + ".media-pending/") + Guid.NewGuid().ToString("N");
                 using var body = new MemoryStream(_cache, 0, size, false);
-                Client.PutObjectAsync(new PutObjectRequest { BucketName = Bucket, Key = key, InputStream = body }).GetAwaiter().GetResult();
+                _api.PutObjectAsync(new PutObjectRequest { BucketName = _bucket, Key = key, InputStream = body }).GetAwaiter().GetResult();
                 if (_pending.Remove(_start, out var old)) Discard(old.Key);
                 _pending[_start] = (key, size);
                 _dirty = false;
@@ -415,9 +526,9 @@ namespace MediaStorage
                     if (size > 0)
                     {
                         var offset = staged ? 0 : start;
-                        using var response = Client.GetObjectAsync(new GetObjectRequest
+                        using var response = _api.GetObjectAsync(new GetObjectRequest
                         {
-                            BucketName = Bucket, Key = staged ? part.Key : _key,
+                            BucketName = _bucket, Key = staged ? part.Key : _key,
                             ByteRange = new ByteRange(offset, offset + size - 1), EtagToMatch = staged ? null : _etag
                         }).GetAwaiter().GetResult();
                         var done = 0;
@@ -504,7 +615,7 @@ namespace MediaStorage
 
             private static void Discard(string key)
             {
-                try { Client.DeleteObjectAsync(Bucket, key).GetAwaiter().GetResult(); }
+                try { Store(key).Api.DeleteObjectAsync(Store(key).Name, key).GetAwaiter().GetResult(); }
                 catch (AmazonS3Exception) { Console.Error.WriteLine("S3 staging cleanup failed."); }
             }
 
@@ -515,12 +626,12 @@ namespace MediaStorage
                 _dirty = _changed = false;
             }
 
-            private string Multipart()
+            private string Multipart(string output)
             {
                 var stride = ((_length - 1) / (10000L * Block) + 1) * Block;
                 if (stride > 5L << 30) throw new IOException("Object exceeds multipart capacity.");
                 Spill();
-                var id = Client.InitiateMultipartUploadAsync(new InitiateMultipartUploadRequest { BucketName = Bucket, Key = _key }).GetAwaiter().GetResult().UploadId;
+                var id = _api.InitiateMultipartUploadAsync(new InitiateMultipartUploadRequest { BucketName = _bucket, Key = output }).GetAwaiter().GetResult().UploadId;
                 var parts = new List<PartETag>();
                 try
                 {
@@ -532,10 +643,10 @@ namespace MediaStorage
                         if (stride == Block && (staged ? part.Size == size : pos + size <= _original))
                         {
                             var first = staged ? 0 : pos;
-                            var copy = Client.CopyPartAsync(new CopyPartRequest
+                            var copy = _api.CopyPartAsync(new CopyPartRequest
                             {
-                                SourceBucket = Bucket, SourceKey = staged ? part.Key : _key, DestinationBucket = Bucket,
-                                DestinationKey = _key, FirstByte = first, LastByte = first + size - 1, PartNumber = number,
+                                SourceBucket = _bucket, SourceKey = staged ? part.Key : _key, DestinationBucket = _bucket,
+                                DestinationKey = output, FirstByte = first, LastByte = first + size - 1, PartNumber = number,
                                 UploadId = id, ETagToMatch = staged ? null : new List<string> { _etag }
                             }).GetAwaiter().GetResult();
                             parts.Add(new PartETag(number, copy.ETag));
@@ -555,23 +666,23 @@ namespace MediaStorage
                         }
 
                         body.Position = 0;
-                        var upload = Client.UploadPartAsync(new UploadPartRequest
+                        var upload = _api.UploadPartAsync(new UploadPartRequest
                         {
-                            BucketName = Bucket, Key = _key, UploadId = id, PartNumber = number,
+                            BucketName = _bucket, Key = output, UploadId = id, PartNumber = number,
                             InputStream = body, PartSize = size
                         }).GetAwaiter().GetResult();
                         parts.Add(new PartETag(number, upload.ETag));
                     }
 
-                    return Client.CompleteMultipartUploadAsync(new CompleteMultipartUploadRequest
+                    return _api.CompleteMultipartUploadAsync(new CompleteMultipartUploadRequest
                     {
-                        BucketName = Bucket, Key = _key, UploadId = id, PartETags = parts,
-                        IfMatch = _etag, IfNoneMatch = _etag == null ? "*" : null
+                        BucketName = _bucket, Key = output, UploadId = id, PartETags = parts,
+                        IfMatch = Linked ? null : _etag, IfNoneMatch = Linked || _etag == null ? "*" : null
                     }).GetAwaiter().GetResult().ETag;
                 }
                 catch
                 {
-                    Client.AbortMultipartUploadAsync(new AbortMultipartUploadRequest { BucketName = Bucket, Key = _key, UploadId = id }).GetAwaiter().GetResult();
+                    _api.AbortMultipartUploadAsync(new AbortMultipartUploadRequest { BucketName = _bucket, Key = output, UploadId = id }).GetAwaiter().GetResult();
                     throw;
                 }
             }
@@ -584,22 +695,28 @@ namespace MediaStorage
                     var saved = _position;
                     try
                     {
+                        var output = Linked ? "objects/" + Library(_reference) + "/" +
+                            Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant() : _key;
+                        string etag;
                         if (_length > Block)
                         {
-                            _etag = Multipart();
+                            etag = Multipart(output);
                         }
                         else
                         {
                             _position = 0;
                             Load();
                             using var data = new MemoryStream(_cache, 0, (int)_length, false);
-                            _etag = Client.PutObjectAsync(new PutObjectRequest
+                            etag = _api.PutObjectAsync(new PutObjectRequest
                             {
-                                BucketName = Bucket, Key = _key, InputStream = data,
-                                IfMatch = _etag, IfNoneMatch = _etag == null ? "*" : null
+                                BucketName = _bucket, Key = output, InputStream = data,
+                                IfMatch = Linked ? null : _etag, IfNoneMatch = Linked || _etag == null ? "*" : null
                             }).GetAwaiter().GetResult().ETag;
                         }
 
+                        if (Linked) _revision = Link(_reference, output, _revision);
+                        _key = output;
+                        _etag = etag;
                         _original = _length;
                         Cancel();
                     }
