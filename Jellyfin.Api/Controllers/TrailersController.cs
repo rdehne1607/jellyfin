@@ -120,6 +120,7 @@ public class TrailersController : BaseJellyfinApiController
     /// <param name="enableTotalRecordCount">Optional. Enable the total record count.</param>
     /// <param name="enableImages">Optional, include image information in output.</param>
     /// <returns>A <see cref="QueryResult{BaseItemDto}"/> with the trailers.</returns>
+    [ClientApi]
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [Obsolete("Use GetItems with includeItemTypes=Trailer instead.")]

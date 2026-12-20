@@ -1745,6 +1745,12 @@ namespace Emby.Server.Implementations.Session
                 throw new AuthenticationException("Invalid username or password entered.");
             }
 
+            // Enforce this after resolving the actual account and before creating a device or token.
+            if (request.ClientOnly && user.HasPermission(PermissionKind.IsAdministrator))
+            {
+                throw new SecurityException("Administrator sessions require the private listener.");
+            }
+
             if (!string.IsNullOrEmpty(request.DeviceId)
                 && !_deviceManager.CanAccessDevice(user, request.DeviceId))
             {

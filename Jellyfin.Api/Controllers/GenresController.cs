@@ -71,6 +71,7 @@ public class GenresController : BaseJellyfinApiController
     /// <param name="enableTotalRecordCount">Optional. Include total record count.</param>
     /// <response code="200">Genres returned.</response>
     /// <returns>An <see cref="OkResult"/> containing the queryresult of genres.</returns>
+    [ClientApi]
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<QueryResult<BaseItemDto>> GetGenres(
@@ -159,6 +160,7 @@ public class GenresController : BaseJellyfinApiController
     /// <param name="userId">The user id.</param>
     /// <response code="200">Genres returned.</response>
     /// <returns>An <see cref="OkResult"/> containing the genre.</returns>
+    [ClientApi]
     [HttpGet("{genreName}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<BaseItemDto> GetGenre([FromRoute, Required] string genreName, [FromQuery] Guid? userId)

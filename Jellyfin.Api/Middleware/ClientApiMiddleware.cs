@@ -1,0 +1,51 @@
+using System;
+using System.Threading.Tasks;
+using Jellyfin.Api.Constants;
+using MediaBrowser.Controller.Configuration;
+using Microsoft.AspNetCore.Http;
+
+namespace Jellyfin.Api.Middleware;
+
+/// <summary>
+/// Restricts every listener except the explicitly configured private port to client operations.
+/// </summary>
+public sealed class ClientApiMiddleware(RequestDelegate next, int adminPort)
+{
+    /// <summary>Checks the authenticated principal and selected route before dispatch or a WebSocket upgrade.</summary>
+    /// <param name="context">The incoming request.</param>
+    /// <param name="configuration">Server setup state.</param>
+    /// <returns>The request task.</returns>
+    public Task Invoke(HttpContext context, IServerConfigurationManager configuration)
+    {
+        // Use the accepted socket. Host and forwarded headers are supplied by clients or proxies.
+        if (context.Connection.LocalPort == adminPort)
+        {
+            return next(context);
+        }
+
+        var action = context.GetEndpoint()?.Metadata.GetMetadata<ClientApiAttribute>();
+        var socket = context.WebSockets.IsWebSocketRequest
+            && (context.Request.Path.Equals("/socket", StringComparison.OrdinalIgnoreCase)
+                || context.Request.Path.Equals("/websocket", StringComparison.OrdinalIgnoreCase));
+        if ((!socket && action is null)
+            || (!configuration.Configuration.IsStartupWizardCompleted && action?.AllowDuringSetup != true))
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return Task.CompletedTask;
+        }
+
+        // The authentication handler assigns this role to both API keys and administrator devices.
+        if (context.User.IsInRole(UserRoles.Administrator))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        }
+
+        if (action is not null)
+        {
+            context.Features.Set(action);
+        }
+
+        return next(context);
+    }
+}

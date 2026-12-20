@@ -60,6 +60,9 @@ namespace Jellyfin.Server.Integration.Tests
             _webHostPathRoot = webHostPathRoot;
         }
 
+        /// <summary>Gets the optional private port for listener integration tests.</summary>
+        public int? AdminPort { get; init; }
+
         /// <inheritdoc/>
         protected override IHostBuilder CreateHostBuilder()
         {
@@ -93,6 +96,10 @@ namespace Jellyfin.Server.Integration.Tests
 
             // Create a copy of the application configuration to use for startup
             var startupConfig = Program.CreateAppConfiguration(commandLineOpts, appPaths);
+            if (AdminPort.HasValue)
+            {
+                startupConfig["AdminPort"] = AdminPort.Value.ToString(CultureInfo.InvariantCulture);
+            }
 
             ILoggerFactory loggerFactory = new SerilogLoggerFactory();
 

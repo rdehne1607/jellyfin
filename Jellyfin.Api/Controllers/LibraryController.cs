@@ -106,6 +106,7 @@ public class LibraryController : BaseJellyfinApiController
     /// <response code="200">File stream returned.</response>
     /// <response code="404">Item not found.</response>
     /// <returns>A <see cref="FileStreamResult"/> with the original file.</returns>
+    [ClientApi]
     [HttpGet("Items/{itemId}/File")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -144,6 +145,7 @@ public class LibraryController : BaseJellyfinApiController
     /// <response code="200">Theme songs returned.</response>
     /// <response code="404">Item not found.</response>
     /// <returns>The item theme songs.</returns>
+    [ClientApi]
     [HttpGet("Items/{itemId}/ThemeSongs")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -218,6 +220,7 @@ public class LibraryController : BaseJellyfinApiController
     /// <response code="200">Theme videos returned.</response>
     /// <response code="404">Item not found.</response>
     /// <returns>The item theme videos.</returns>
+    [ClientApi]
     [HttpGet("Items/{itemId}/ThemeVideos")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -291,6 +294,7 @@ public class LibraryController : BaseJellyfinApiController
     /// <response code="200">Theme songs and videos returned.</response>
     /// <response code="404">Item not found.</response>
     /// <returns>The item theme videos.</returns>
+    [ClientApi]
     [HttpGet("Items/{itemId}/ThemeMedia")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -450,6 +454,7 @@ public class LibraryController : BaseJellyfinApiController
     /// <param name="isFavorite">Optional. Get counts of favorite items.</param>
     /// <response code="200">Item counts returned.</response>
     /// <returns>Item counts.</returns>
+    [ClientApi]
     [HttpGet("Items/Counts")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -484,6 +489,7 @@ public class LibraryController : BaseJellyfinApiController
     /// <response code="200">Item parents returned.</response>
     /// <response code="404">Item not found.</response>
     /// <returns>Item parents.</returns>
+    [ClientApi]
     [HttpGet("Items/{itemId}/Ancestors")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -666,6 +672,7 @@ public class LibraryController : BaseJellyfinApiController
     /// <response code="404">Item not found.</response>
     /// <returns>A <see cref="FileResult"/> containing the media stream.</returns>
     /// <exception cref="ArgumentException">User can't download or item can't be downloaded.</exception>
+    [ClientApi]
     [HttpGet("Items/{itemId}/Download")]
     [Authorize(Policy = Policies.Download)]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -732,6 +739,7 @@ public class LibraryController : BaseJellyfinApiController
     /// <response code="401">User context missing.</response>
     /// <response code="404">Item not found.</response>
     /// <returns>The collections that contain the requested item.</returns>
+    [ClientApi]
     [HttpGet("Items/{itemId}/Collections")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -797,6 +805,7 @@ public class LibraryController : BaseJellyfinApiController
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <response code="200">Similar items returned.</response>
     /// <returns>A <see cref="QueryResult{BaseItemDto}"/> containing the similar items.</returns>
+    [ClientApi]
     [HttpGet("Artists/{itemId}/Similar", Name = "GetSimilarArtists")]
     [HttpGet("Items/{itemId}/Similar")]
     [HttpGet("Albums/{itemId}/Similar", Name = "GetSimilarAlbums")]

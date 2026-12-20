@@ -43,6 +43,7 @@ public class ClientLogController : BaseJellyfinApiController
     /// <response code="403">Event logging disabled.</response>
     /// <response code="413">Upload size too large.</response>
     /// <returns>Create response.</returns>
+    [ClientApi]
     [HttpPost("Document")]
     [Obsolete("Use CreateLog")]
     [ProducesResponseType(typeof(ClientLogDocumentResponseDto), StatusCodes.Status200OK)]

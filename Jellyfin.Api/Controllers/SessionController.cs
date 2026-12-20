@@ -49,6 +49,7 @@ public class SessionController : BaseJellyfinApiController
     /// <param name="activeWithinSeconds">Optional. Filter by sessions that were active in the last n seconds.</param>
     /// <response code="200">List of sessions returned.</response>
     /// <returns>An <see cref="IReadOnlyList{SessionInfoDto}"/> with the available sessions.</returns>
+    [ClientApi]
     [HttpGet("Sessions")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -77,6 +78,7 @@ public class SessionController : BaseJellyfinApiController
     /// <param name="itemName">The name of the item.</param>
     /// <response code="204">Instruction sent to session.</response>
     /// <returns>A <see cref="NoContentResult"/>.</returns>
+    [ClientApi]
     [HttpPost("Sessions/{sessionId}/Viewing")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -116,6 +118,7 @@ public class SessionController : BaseJellyfinApiController
     /// <param name="startIndex">Optional. The start index.</param>
     /// <response code="204">Instruction sent to session.</response>
     /// <returns>A <see cref="NoContentResult"/>.</returns>
+    [ClientApi]
     [HttpPost("Sessions/{sessionId}/Playing")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -159,6 +162,7 @@ public class SessionController : BaseJellyfinApiController
     /// <param name="controllingUserId">The optional controlling user id.</param>
     /// <response code="204">Playstate command sent to session.</response>
     /// <returns>A <see cref="NoContentResult"/>.</returns>
+    [ClientApi]
     [HttpPost("Sessions/{sessionId}/Playing/{command}")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -190,6 +194,7 @@ public class SessionController : BaseJellyfinApiController
     /// <param name="command">The command to send.</param>
     /// <response code="204">System command sent to session.</response>
     /// <returns>A <see cref="NoContentResult"/>.</returns>
+    [ClientApi]
     [HttpPost("Sessions/{sessionId}/System/{command}")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -216,6 +221,7 @@ public class SessionController : BaseJellyfinApiController
     /// <param name="command">The command to send.</param>
     /// <response code="204">General command sent to session.</response>
     /// <returns>A <see cref="NoContentResult"/>.</returns>
+    [ClientApi]
     [HttpPost("Sessions/{sessionId}/Command/{command}")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -244,6 +250,7 @@ public class SessionController : BaseJellyfinApiController
     /// <param name="command">The <see cref="GeneralCommand"/>.</param>
     /// <response code="204">Full general command sent to session.</response>
     /// <returns>A <see cref="NoContentResult"/>.</returns>
+    [ClientApi]
     [HttpPost("Sessions/{sessionId}/Command")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -274,6 +281,7 @@ public class SessionController : BaseJellyfinApiController
     /// <param name="command">The <see cref="MessageCommand" /> object containing Header, Message Text, and TimeoutMs.</param>
     /// <response code="204">Message sent.</response>
     /// <returns>A <see cref="NoContentResult"/>.</returns>
+    [ClientApi]
     [HttpPost("Sessions/{sessionId}/Message")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -348,6 +356,7 @@ public class SessionController : BaseJellyfinApiController
     /// <param name="supportsPersistentIdentifier">Determines whether the device supports a unique identifier.</param>
     /// <response code="204">Capabilities posted.</response>
     /// <returns>A <see cref="NoContentResult"/>.</returns>
+    [ClientApi]
     [HttpPost("Sessions/Capabilities")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -381,6 +390,7 @@ public class SessionController : BaseJellyfinApiController
     /// <param name="capabilities">The <see cref="ClientCapabilities"/>.</param>
     /// <response code="204">Capabilities updated.</response>
     /// <returns>A <see cref="NoContentResult"/>.</returns>
+    [ClientApi]
     [HttpPost("Sessions/Capabilities/Full")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -406,6 +416,7 @@ public class SessionController : BaseJellyfinApiController
     /// <param name="itemId">The item id.</param>
     /// <response code="204">Session reported to server.</response>
     /// <returns>A <see cref="NoContentResult"/>.</returns>
+    [ClientApi]
     [HttpPost("Sessions/Viewing")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -424,6 +435,7 @@ public class SessionController : BaseJellyfinApiController
     /// </summary>
     /// <response code="204">Session end reported to server.</response>
     /// <returns>A <see cref="NoContentResult"/>.</returns>
+    [ClientApi]
     [HttpPost("Sessions/Logout")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

@@ -123,6 +123,8 @@ SQLite is the default database. See the [database setup guide](src/Jellyfin.Data
 
 See [S3 primary storage](S3.md) to store media, artwork, recordings, backups and other persistent files in Amazon S3 or a compatible service.
 
+See [private API listeners](PRIVATE-API.md) to isolate administration from public client traffic.
+
 To enable single sign-on for the Web, desktop, mobile and TV clients, see the [OAuth and OpenID Connect setup guide](OAUTH.md).
 
 See [SCIM import and provisioning](SCIM.md) to sync users and groups, map roles to Jellyfin permissions, or accept identity provider provisioning.

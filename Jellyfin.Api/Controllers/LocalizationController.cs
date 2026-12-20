@@ -32,6 +32,7 @@ public class LocalizationController : BaseJellyfinApiController
     /// </summary>
     /// <response code="200">Known cultures returned.</response>
     /// <returns>An <see cref="OkResult"/> containing the list of cultures.</returns>
+    [ClientApi]
     [HttpGet("Cultures")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<IEnumerable<CultureDto>> GetCultures()
@@ -51,6 +52,7 @@ public class LocalizationController : BaseJellyfinApiController
     /// </summary>
     /// <response code="200">Known countries returned.</response>
     /// <returns>An <see cref="OkResult"/> containing the list of countries.</returns>
+    [ClientApi]
     [HttpGet("Countries")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<IReadOnlyList<CountryInfo>> GetCountries()
@@ -63,6 +65,7 @@ public class LocalizationController : BaseJellyfinApiController
     /// </summary>
     /// <response code="200">Known parental ratings returned.</response>
     /// <returns>An <see cref="OkResult"/> containing the list of parental ratings.</returns>
+    [ClientApi]
     [HttpGet("ParentalRatings")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<IReadOnlyList<ParentalRating>> GetParentalRatings()
@@ -75,6 +78,7 @@ public class LocalizationController : BaseJellyfinApiController
     /// </summary>
     /// <response code="200">Localization options returned.</response>
     /// <returns>An <see cref="OkResult"/> containing the list of localization options.</returns>
+    [ClientApi]
     [HttpGet("Options")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<IEnumerable<LocalizationOption>> GetLocalizationOptions()

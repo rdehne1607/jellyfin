@@ -31,6 +31,7 @@ public sealed class OAuthController(
 {
     /// <summary>Returns RFC 9728 protected resource metadata.</summary>
     /// <returns>The public metadata when enabled.</returns>
+    [ClientApi]
     [HttpGet("/.well-known/oauth-protected-resource")]
     public IActionResult GetProtectedResourceMetadata()
     {
@@ -53,6 +54,7 @@ public sealed class OAuthController(
     /// <param name="login">The client and optional ID token.</param>
     /// <param name="cancellationToken">Request cancellation.</param>
     /// <returns>The authenticated Jellyfin session.</returns>
+    [ClientApi]
     [HttpPost("/Users/AuthenticateWithOAuth")]
     [RequestSizeLimit(65536)]
     public async Task<ActionResult<AuthenticationResult>> AuthenticateWithOAuth([FromBody] OAuthLogin login, CancellationToken cancellationToken)
@@ -91,6 +93,7 @@ public sealed class OAuthController(
 
         return await sessions.AuthenticateDirect(new AuthenticationRequest
         {
+            ClientOnly = HttpContext.Features.Get<ClientApiAttribute>() is not null,
             UserId = user.Id,
             Username = user.Username,
             App = login.App,

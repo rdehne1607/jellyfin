@@ -67,6 +67,7 @@ public class StudiosController : BaseJellyfinApiController
     /// <param name="enableTotalRecordCount">Total record count.</param>
     /// <response code="200">Studios returned.</response>
     /// <returns>An <see cref="OkResult"/> containing the studios.</returns>
+    [ClientApi]
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<QueryResult<BaseItemDto>> GetStudios(
@@ -142,6 +143,7 @@ public class StudiosController : BaseJellyfinApiController
     /// <param name="userId">Optional. Filter by user id, and attach user data.</param>
     /// <response code="200">Studio returned.</response>
     /// <returns>An <see cref="OkResult"/> containing the studio.</returns>
+    [ClientApi]
     [HttpGet("{name}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<BaseItemDto> GetStudio([FromRoute, Required] string name, [FromQuery] Guid? userId)

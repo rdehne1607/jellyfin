@@ -36,6 +36,7 @@ public static class WebHostBuilderExtensions
         IApplicationPaths appPaths,
         ILogger logger)
     {
+        var adminPort = GetAdminPort(startupConfig);
         return builder
             .UseKestrel((builderContext, options) =>
             {
@@ -48,9 +49,28 @@ public static class WebHostBuilderExtensions
                     appPaths,
                     logger,
                     builderContext,
-                    options);
+                    options,
+                    adminPort);
             })
-            .UseStartup(context => new Startup(appHost, context.Configuration));
+            .UseStartup(context => new Startup(appHost, context.Configuration, adminPort));
+    }
+
+    internal static int? GetAdminPort(IConfiguration configuration)
+    {
+        // An absent setting preserves the original single-listener deployment.
+        // Never silently fall back to that mode on invalid configuration.
+        if (configuration["AdminPort"] is not string value)
+        {
+            return null;
+        }
+
+        if (!int.TryParse(value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var port)
+            || port is < 1 or > 65535)
+        {
+            throw new InvalidOperationException("AdminPort must be a TCP port between 1 and 65535.");
+        }
+
+        return port;
     }
 
     /// <summary>
@@ -65,6 +85,7 @@ public static class WebHostBuilderExtensions
     /// <param name="logger">A logger.</param>
     /// <param name="builderContext">The kestrel build pipeline context.</param>
     /// <param name="options">The kestrel server options.</param>
+    /// <param name="adminPort">Optional HTTP port for the private, full API.</param>
     /// <exception cref="InvalidOperationException">Will be thrown when a https port is set but no or an invalid certificate is provided.</exception>
     public static void SetupJellyfinWebServer(
         IReadOnlyList<IPData> addresses,
@@ -75,14 +96,25 @@ public static class WebHostBuilderExtensions
         IApplicationPaths appPaths,
         ILogger logger,
         WebHostBuilderContext builderContext,
-        KestrelServerOptions options)
+        KestrelServerOptions options,
+        int? adminPort = null)
     {
+        if (adminPort.HasValue && (adminPort == httpPort || adminPort == httpsPort))
+        {
+            throw new InvalidOperationException("AdminPort must be distinct from client HTTP and HTTPS ports.");
+        }
+
         bool flagged = false;
         foreach (var netAdd in addresses)
         {
             var address = netAdd.Address;
             logger.LogInformation("Kestrel is listening on {Address}", address.Equals(IPAddress.IPv6Any) ? "all interfaces" : address);
             options.Listen(netAdd.Address, httpPort);
+            if (adminPort.HasValue)
+            {
+                options.Listen(address, adminPort.Value);
+            }
+
             if (httpsPort.HasValue)
             {
                 if (builderContext.HostingEnvironment.IsDevelopment())

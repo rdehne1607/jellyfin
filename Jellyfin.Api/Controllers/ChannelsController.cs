@@ -53,6 +53,7 @@ public class ChannelsController : BaseJellyfinApiController
     /// <param name="isFavorite">Optional. Filter by channels that are favorite.</param>
     /// <response code="200">Channels returned.</response>
     /// <returns>An <see cref="OkResult"/> containing the channels.</returns>
+    [ClientApi]
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<ActionResult<QueryResult<BaseItemDto>>> GetChannels(
@@ -80,6 +81,7 @@ public class ChannelsController : BaseJellyfinApiController
     /// </summary>
     /// <response code="200">All channel features returned.</response>
     /// <returns>An <see cref="OkResult"/> containing the channel features.</returns>
+    [ClientApi]
     [HttpGet("Features")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<IEnumerable<ChannelFeatures>> GetAllChannelFeatures()
@@ -93,6 +95,7 @@ public class ChannelsController : BaseJellyfinApiController
     /// <param name="channelId">Channel id.</param>
     /// <response code="200">Channel features returned.</response>
     /// <returns>An <see cref="OkResult"/> containing the channel features.</returns>
+    [ClientApi]
     [HttpGet("{channelId}/Features")]
     public ActionResult<ChannelFeatures> GetChannelFeatures([FromRoute, Required] Guid channelId)
     {
@@ -116,6 +119,7 @@ public class ChannelsController : BaseJellyfinApiController
     /// A <see cref="Task"/> representing the request to get the channel items.
     /// The task result contains an <see cref="OkResult"/> containing the channel items.
     /// </returns>
+    [ClientApi]
     [HttpGet("{channelId}/Items")]
     public async Task<ActionResult<QueryResult<BaseItemDto>>> GetChannelItems(
         [FromRoute, Required] Guid channelId,
@@ -162,6 +166,7 @@ public class ChannelsController : BaseJellyfinApiController
     /// A <see cref="Task"/> representing the request to get the latest channel items.
     /// The task result contains an <see cref="OkResult"/> containing the latest channel items.
     /// </returns>
+    [ClientApi]
     [HttpGet("Items/Latest")]
     public async Task<ActionResult<QueryResult<BaseItemDto>>> GetLatestChannelItems(
         [FromQuery] Guid? userId,

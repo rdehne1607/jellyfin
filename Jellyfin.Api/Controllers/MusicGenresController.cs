@@ -71,6 +71,7 @@ public class MusicGenresController : BaseJellyfinApiController
     /// <param name="enableTotalRecordCount">Optional. Include total record count.</param>
     /// <response code="200">Music genres returned.</response>
     /// <returns>An <see cref="OkResult"/> containing the queryresult of music genres.</returns>
+    [ClientApi]
     [HttpGet]
     [Obsolete("Use GetGenres instead")]
     [ApiExplorerSettings(IgnoreApi = true)]
@@ -149,6 +150,7 @@ public class MusicGenresController : BaseJellyfinApiController
     /// <param name="genreName">The genre name.</param>
     /// <param name="userId">Optional. Filter by user id, and attach user data.</param>
     /// <returns>An <see cref="OkResult"/> containing a <see cref="BaseItemDto"/> with the music genre.</returns>
+    [ClientApi]
     [HttpGet("{genreName}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [Obsolete("Use GetGenre instead")]

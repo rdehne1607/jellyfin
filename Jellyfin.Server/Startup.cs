@@ -8,6 +8,7 @@ using System.Net.Mime;
 using System.Text;
 using Emby.Server.Implementations.EntryPoints;
 using Emby.Server.Implementations.Localization;
+using Jellyfin.Api;
 using Jellyfin.Api.Middleware;
 using Jellyfin.Api.OAuth;
 using Jellyfin.Api.Scim;
@@ -43,6 +44,7 @@ namespace Jellyfin.Server
     /// </summary>
     public class Startup
     {
+        private readonly int? _adminPort;
         private readonly CoreAppHost _serverApplicationHost;
         private readonly IConfiguration _configuration;
         private readonly IServerConfigurationManager _serverConfigurationManager;
@@ -52,8 +54,10 @@ namespace Jellyfin.Server
         /// </summary>
         /// <param name="appHost">The server application host.</param>
         /// <param name="configuration">The used Configuration.</param>
-        public Startup(CoreAppHost appHost, IConfiguration configuration)
+        /// <param name="adminPort">Private HTTP listener, if split access is enabled.</param>
+        public Startup(CoreAppHost appHost, IConfiguration configuration, int? adminPort = null)
         {
+            _adminPort = adminPort;
             _serverApplicationHost = appHost;
             _configuration = configuration;
             _serverConfigurationManager = appHost.ConfigurationManager;
@@ -281,9 +285,16 @@ namespace Jellyfin.Server
 
                 mainApp.UseStaticFiles();
                 mainApp.UseAuthentication();
-                mainApp.UseJellyfinApiSwagger(_serverConfigurationManager);
+                mainApp.UseWhen(
+                    context => !_adminPort.HasValue || context.Connection.LocalPort == _adminPort.Value,
+                    branch => branch.UseJellyfinApiSwagger(_serverConfigurationManager));
                 mainApp.UseQueryStringDecoding();
                 mainApp.UseRouting();
+                if (_adminPort.HasValue)
+                {
+                    mainApp.UseMiddleware<ClientApiMiddleware>(_adminPort.Value);
+                }
+
                 mainApp.UseAuthorization();
 
                 mainApp.UseIPBasedAccessValidation();
@@ -304,7 +315,7 @@ namespace Jellyfin.Server
                         endpoints.MapMetrics();
                     }
 
-                    endpoints.MapHealthChecks("/health");
+                    endpoints.MapHealthChecks("/health").WithMetadata(new ClientApiAttribute { AllowDuringSetup = true });
                 });
             });
         }

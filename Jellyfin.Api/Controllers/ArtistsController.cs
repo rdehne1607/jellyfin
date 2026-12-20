@@ -85,6 +85,7 @@ public class ArtistsController : BaseJellyfinApiController
     /// <param name="enableTotalRecordCount">Total record count.</param>
     /// <response code="200">Artists returned.</response>
     /// <returns>An <see cref="OkResult"/> containing the artists.</returns>
+    [ClientApi]
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [Obsolete("Use GetPersons")]
@@ -239,6 +240,7 @@ public class ArtistsController : BaseJellyfinApiController
     /// <param name="enableTotalRecordCount">Total record count.</param>
     /// <response code="200">Album artists returned.</response>
     /// <returns>An <see cref="OkResult"/> containing the album artists.</returns>
+    [ClientApi]
     [HttpGet("AlbumArtists")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [Obsolete("Use GetPersons")]
@@ -363,6 +365,7 @@ public class ArtistsController : BaseJellyfinApiController
     /// <param name="userId">Optional. Filter by user id, and attach user data.</param>
     /// <response code="200">Artist returned.</response>
     /// <returns>An <see cref="OkResult"/> containing the artist.</returns>
+    [ClientApi]
     [HttpGet("{name}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [Obsolete("Use GetPerson")]

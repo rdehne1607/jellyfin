@@ -17,6 +17,7 @@ public class TimeSyncController : BaseJellyfinApiController
     /// </summary>
     /// <response code="200">Time returned.</response>
     /// <returns>An <see cref="UtcTimeResponse"/> to sync the client and server time.</returns>
+    [ClientApi]
     [HttpGet("GetUtcTime")]
     [ProducesResponseType(statusCode: StatusCodes.Status200OK)]
     [Obsolete("Use GetSystemTime")]

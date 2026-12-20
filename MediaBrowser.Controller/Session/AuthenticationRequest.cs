@@ -8,6 +8,9 @@ namespace MediaBrowser.Controller.Session
 {
     public class AuthenticationRequest
     {
+        /// <summary>Gets or sets a value indicating whether this request must reject elevated sessions.</summary>
+        public bool ClientOnly { get; set; }
+
         public string Username { get; set; }
 
         public Guid UserId { get; set; }

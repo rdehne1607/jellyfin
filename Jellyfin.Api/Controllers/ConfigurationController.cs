@@ -212,6 +212,7 @@ public class ConfigurationController : BaseJellyfinApiController
     /// </summary>
     /// <response code="200">Branding configuration returned.</response>
     /// <returns>An <see cref="OkResult"/> containing the branding configuration.</returns>
+    [ClientApi]
     [HttpGet("Configuration/Branding")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<BrandingOptionsDto> GetBrandingConfiguration()

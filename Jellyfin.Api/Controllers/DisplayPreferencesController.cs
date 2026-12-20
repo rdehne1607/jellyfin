@@ -45,6 +45,7 @@ public class DisplayPreferencesController : BaseJellyfinApiController
     /// <param name="client">Client.</param>
     /// <response code="200">Display preferences retrieved.</response>
     /// <returns>An <see cref="OkResult"/> containing the display preferences on success, or a <see cref="NotFoundResult"/> if the display preferences could not be found.</returns>
+    [ClientApi]
     [HttpGet("{displayPreferencesId}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [SuppressMessage("Microsoft.Performance", "CA1801:ReviewUnusedParameters", MessageId = "displayPreferencesId", Justification = "Imported from ServiceStack")]
@@ -109,6 +110,7 @@ public class DisplayPreferencesController : BaseJellyfinApiController
     /// <param name="displayPreferences">New Display Preferences object.</param>
     /// <response code="204">Display preferences updated.</response>
     /// <returns>An <see cref="NoContentResult"/> on success.</returns>
+    [ClientApi]
     [HttpPost("{displayPreferencesId}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [SuppressMessage("Microsoft.Performance", "CA1801:ReviewUnusedParameters", MessageId = "displayPreferencesId", Justification = "Imported from ServiceStack")]

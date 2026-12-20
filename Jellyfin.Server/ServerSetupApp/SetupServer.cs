@@ -95,6 +95,7 @@ public sealed class SetupServer : IDisposable
             Path.Combine(AppContext.BaseDirectory, "ServerSetupApp", "index.mstemplate.html")).ConfigureAwait(false);
 
         ThrowIfDisposed();
+        var adminPort = Extensions.WebHostBuilderExtensions.GetAdminPort(_startupConfiguration);
         var retryAfterValue = TimeSpan.FromSeconds(5);
         var config = _configurationManager.GetNetworkConfiguration()!;
         _startupServer?.Dispose();
@@ -128,12 +129,29 @@ public sealed class SetupServer : IDisposable
                                         _applicationPaths,
                                         _loggerFactory.CreateLogger<SetupServer>(),
                                         builderContext,
-                                        options);
+                                        options,
+                                        adminPort);
                                 })
                                 .Configure(app =>
                                 {
                                     app.UseHealthChecks("/health");
                                     app.UseForwardedHeaders();
+                                    if (adminPort.HasValue)
+                                    {
+                                        // The temporary startup UI can include log entries.
+                                        app.Use(async (context, next) =>
+                                        {
+                                            if (context.Connection.LocalPort != adminPort.Value
+                                                && !context.Request.Path.Equals("/System/Info/Public", StringComparison.OrdinalIgnoreCase))
+                                            {
+                                                context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+                                                return;
+                                            }
+
+                                            await next(context).ConfigureAwait(false);
+                                        });
+                                    }
+
                                     app.Map("/startup/logger", loggerRoute =>
                                     {
                                         loggerRoute.Run(async context =>

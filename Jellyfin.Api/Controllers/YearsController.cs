@@ -69,6 +69,7 @@ public class YearsController : BaseJellyfinApiController
     /// <param name="enableImages">Optional. Include image information in output.</param>
     /// <response code="200">Year query returned.</response>
     /// <returns> A <see cref="QueryResult{BaseItemDto}"/> containing the year result.</returns>
+    [ClientApi]
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<QueryResult<BaseItemDto>> GetYears(
@@ -170,6 +171,7 @@ public class YearsController : BaseJellyfinApiController
     /// An <see cref="OkResult"/> containing the year,
     /// or a <see cref="NotFoundResult"/> if year not found.
     /// </returns>
+    [ClientApi]
     [HttpGet("{year}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

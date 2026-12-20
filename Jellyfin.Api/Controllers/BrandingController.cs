@@ -28,6 +28,7 @@ public class BrandingController : BaseJellyfinApiController
     /// </summary>
     /// <response code="200">Branding configuration returned.</response>
     /// <returns>An <see cref="OkResult"/> containing the branding configuration.</returns>
+    [ClientApi]
     [HttpGet("Configuration")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [Obsolete("Use GetBrandingConfiguration")]
@@ -54,6 +55,7 @@ public class BrandingController : BaseJellyfinApiController
     /// An <see cref="OkResult"/> containing the branding css if exist,
     /// or a <see cref="NoContentResult"/> if the css is not configured.
     /// </returns>
+    [ClientApi]
     [HttpGet("Css")]
     [HttpGet("Css.css", Name = "GetBrandingCss_2")]
     [Produces("text/css")]

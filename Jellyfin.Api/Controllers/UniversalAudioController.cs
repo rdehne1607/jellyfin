@@ -89,6 +89,7 @@ public class UniversalAudioController : BaseJellyfinApiController
     /// <response code="302">Redirected to remote audio stream.</response>
     /// <response code="404">Item not found.</response>
     /// <returns>A <see cref="Task"/> containing the audio file.</returns>
+    [ClientApi]
     [HttpGet("Audio/{itemId}/universal")]
     [HttpHead("Audio/{itemId}/universal", Name = "HeadUniversalAudioStream")]
     [Authorize]

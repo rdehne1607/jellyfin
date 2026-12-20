@@ -50,6 +50,7 @@ public class FilterController : BaseJellyfinApiController
     /// <param name="mediaTypes">Optional. Filter by MediaType. Allows multiple, comma delimited.</param>
     /// <response code="200">Legacy filters retrieved.</response>
     /// <returns>Legacy query filters.</returns>
+    [ClientApi]
     [HttpGet("Items/Filters")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<QueryFiltersLegacy> GetQueryFiltersLegacy(
@@ -110,6 +111,7 @@ public class FilterController : BaseJellyfinApiController
     /// <param name="recursive">Optional. Search recursive.</param>
     /// <response code="200">Filters retrieved.</response>
     /// <returns>Query filters.</returns>
+    [ClientApi]
     [HttpGet("Items/Filters2")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<QueryFilters> GetQueryFilters(

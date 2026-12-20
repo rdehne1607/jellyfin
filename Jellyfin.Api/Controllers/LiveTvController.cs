@@ -99,6 +99,7 @@ public class LiveTvController : BaseJellyfinApiController
     /// <returns>
     /// An <see cref="OkResult"/> containing the available live tv services.
     /// </returns>
+    [ClientApi]
     [HttpGet("Info")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [Authorize(Policy = Policies.LiveTvAccess)]
@@ -135,6 +136,7 @@ public class LiveTvController : BaseJellyfinApiController
     /// <returns>
     /// An <see cref="OkResult"/> containing the resulting available live tv channels.
     /// </returns>
+    [ClientApi]
     [HttpGet("Channels")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [Authorize(Policy = Policies.LiveTvAccess)]
@@ -215,6 +217,7 @@ public class LiveTvController : BaseJellyfinApiController
     /// <response code="200">Live tv channel returned.</response>
     /// <response code="404">Item not found.</response>
     /// <returns>An <see cref="OkResult"/> containing the live tv channel.</returns>
+    [ClientApi]
     [HttpGet("Channels/{channelId}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -262,6 +265,7 @@ public class LiveTvController : BaseJellyfinApiController
     /// <param name="enableTotalRecordCount">Optional. Return total record count.</param>
     /// <response code="200">Live tv recordings returned.</response>
     /// <returns>An <see cref="OkResult"/> containing the live tv recordings.</returns>
+    [ClientApi]
     [HttpGet("Recordings")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [Authorize(Policy = Policies.LiveTvAccess)]
@@ -333,6 +337,7 @@ public class LiveTvController : BaseJellyfinApiController
     /// <param name="enableTotalRecordCount">Optional. Return total record count.</param>
     /// <response code="200">Live tv recordings returned.</response>
     /// <returns>An <see cref="OkResult"/> containing the live tv recordings.</returns>
+    [ClientApi]
     [HttpGet("Recordings/Series")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [Authorize(Policy = Policies.LiveTvAccess)]
@@ -363,6 +368,7 @@ public class LiveTvController : BaseJellyfinApiController
     /// <param name="userId">Optional. Filter by user and attach user data.</param>
     /// <response code="200">Recording groups returned.</response>
     /// <returns>An <see cref="OkResult"/> containing the recording groups.</returns>
+    [ClientApi]
     [HttpGet("Recordings/Groups")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [Authorize(Policy = Policies.LiveTvAccess)]
@@ -379,6 +385,7 @@ public class LiveTvController : BaseJellyfinApiController
     /// <param name="userId">Optional. Filter by user and attach user data.</param>
     /// <response code="200">Recording folders returned.</response>
     /// <returns>An <see cref="OkResult"/> containing the recording folders.</returns>
+    [ClientApi]
     [HttpGet("Recordings/Folders")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [Authorize(Policy = Policies.LiveTvAccess)]
@@ -403,6 +410,7 @@ public class LiveTvController : BaseJellyfinApiController
     /// <response code="200">Recording returned.</response>
     /// <response code="404">Item not found.</response>
     /// <returns>An <see cref="OkResult"/> containing the live tv recording.</returns>
+    [ClientApi]
     [HttpGet("Recordings/{recordingId}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -449,6 +457,7 @@ public class LiveTvController : BaseJellyfinApiController
     /// <returns>
     /// A <see cref="Task"/> containing an <see cref="OkResult"/> which contains the timer.
     /// </returns>
+    [ClientApi]
     [HttpGet("Timers/{timerId}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [Authorize(Policy = Policies.LiveTvAccess)]
@@ -465,6 +474,7 @@ public class LiveTvController : BaseJellyfinApiController
     /// <returns>
     /// A <see cref="Task"/> containing an <see cref="OkResult"/> which contains the default values for a timer.
     /// </returns>
+    [ClientApi]
     [HttpGet("Timers/Defaults")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [Authorize(Policy = Policies.LiveTvAccess)]
@@ -485,6 +495,7 @@ public class LiveTvController : BaseJellyfinApiController
     /// <returns>
     /// A <see cref="Task"/> containing an <see cref="OkResult"/> which contains the live tv timers.
     /// </returns>
+    [ClientApi]
     [HttpGet("Timers")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [Authorize(Policy = Policies.LiveTvAccess)]
@@ -539,6 +550,7 @@ public class LiveTvController : BaseJellyfinApiController
     /// <returns>
     /// A <see cref="Task"/> containing a <see cref="OkResult"/> which contains the live tv epgs.
     /// </returns>
+    [ClientApi]
     [HttpGet("Programs")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [Authorize(Policy = Policies.LiveTvAccess)]
@@ -623,6 +635,7 @@ public class LiveTvController : BaseJellyfinApiController
     /// <returns>
     /// A <see cref="Task"/> containing a <see cref="OkResult"/> which contains the live tv epgs.
     /// </returns>
+    [ClientApi]
     [HttpPost("Programs")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [Authorize(Policy = Policies.LiveTvAccess)]
@@ -691,6 +704,7 @@ public class LiveTvController : BaseJellyfinApiController
     /// <param name="enableTotalRecordCount">Retrieve total record count.</param>
     /// <response code="200">Recommended epgs returned.</response>
     /// <returns>A <see cref="OkResult"/> containing the queryresult of recommended epgs.</returns>
+    [ClientApi]
     [HttpGet("Programs/Recommended")]
     [Authorize(Policy = Policies.LiveTvAccess)]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -746,6 +760,7 @@ public class LiveTvController : BaseJellyfinApiController
     /// <response code="200">Program returned.</response>
     /// <response code="404">Program not found.</response>
     /// <returns>An <see cref="OkResult"/> containing the livetv program.</returns>
+    [ClientApi]
     [HttpGet("Programs/{programId}")]
     [Authorize(Policy = Policies.LiveTvAccess)]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -848,6 +863,7 @@ public class LiveTvController : BaseJellyfinApiController
     /// <response code="200">Series timer returned.</response>
     /// <response code="404">Series timer not found.</response>
     /// <returns>A <see cref="OkResult"/> on success, or a <see cref="NotFoundResult"/> if timer not found.</returns>
+    [ClientApi]
     [HttpGet("SeriesTimers/{timerId}")]
     [Authorize(Policy = Policies.LiveTvAccess)]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -870,6 +886,7 @@ public class LiveTvController : BaseJellyfinApiController
     /// <param name="sortOrder">Optional. Sort in Ascending or Descending order.</param>
     /// <response code="200">Timers returned.</response>
     /// <returns>An <see cref="OkResult"/> of live tv series timers.</returns>
+    [ClientApi]
     [HttpGet("SeriesTimers")]
     [Authorize(Policy = Policies.LiveTvAccess)]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -935,6 +952,7 @@ public class LiveTvController : BaseJellyfinApiController
     /// </summary>
     /// <response code="200">Guide info returned.</response>
     /// <returns>An <see cref="OkResult"/> containing the guide info.</returns>
+    [ClientApi]
     [HttpGet("GuideInfo")]
     [Authorize(Policy = Policies.LiveTvAccess)]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -1127,6 +1145,7 @@ public class LiveTvController : BaseJellyfinApiController
     /// An <see cref="OkResult"/> containing the recording stream on success,
     /// or a <see cref="NotFoundResult"/> if recording not found.
     /// </returns>
+    [ClientApi]
     [HttpGet("LiveRecordings/{recordingId}/stream")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -1154,6 +1173,7 @@ public class LiveTvController : BaseJellyfinApiController
     /// An <see cref="OkResult"/> containing the channel stream on success,
     /// or a <see cref="NotFoundResult"/> if stream not found.
     /// </returns>
+    [ClientApi]
     [HttpGet("LiveStreamFiles/{streamId}/stream.{container}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

@@ -69,6 +69,7 @@ public class MediaInfoController : BaseJellyfinApiController
     /// <response code="200">Playback info returned.</response>
     /// <response code="404">Item not found.</response>
     /// <returns>A <see cref="Task"/> containing a <see cref="PlaybackInfoResponse"/> with the playback information.</returns>
+    [ClientApi]
     [HttpGet("Items/{itemId}/PlaybackInfo")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -113,6 +114,7 @@ public class MediaInfoController : BaseJellyfinApiController
     /// <response code="200">Playback info returned.</response>
     /// <response code="404">Item not found.</response>
     /// <returns>A <see cref="Task"/> containing a <see cref="PlaybackInfoResponse"/> with the playback info.</returns>
+    [ClientApi]
     [HttpPost("Items/{itemId}/PlaybackInfo")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -267,6 +269,7 @@ public class MediaInfoController : BaseJellyfinApiController
     /// <param name="alwaysBurnInSubtitleWhenTranscoding">Always burn-in subtitle when transcoding.</param>
     /// <response code="200">Media source opened.</response>
     /// <returns>A <see cref="Task"/> containing a <see cref="LiveStreamResponse"/>.</returns>
+    [ClientApi]
     [HttpPost("LiveStreams/Open")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<ActionResult<LiveStreamResponse>> OpenLiveStream(
@@ -312,6 +315,7 @@ public class MediaInfoController : BaseJellyfinApiController
     /// <param name="liveStreamId">The livestream id.</param>
     /// <response code="204">Livestream closed.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success.</returns>
+    [ClientApi]
     [HttpPost("LiveStreams/Close")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<ActionResult> CloseLiveStream([FromQuery, Required] string liveStreamId)
@@ -326,6 +330,7 @@ public class MediaInfoController : BaseJellyfinApiController
     /// <param name="size">The bitrate. Defaults to 102400.</param>
     /// <response code="200">Test buffer returned.</response>
     /// <returns>A <see cref="FileResult"/> with specified bitrate.</returns>
+    [ClientApi]
     [HttpGet("Playback/BitrateTest")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesFile(MediaTypeNames.Application.Octet)]

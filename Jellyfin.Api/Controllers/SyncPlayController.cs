@@ -51,6 +51,7 @@ public class SyncPlayController : BaseJellyfinApiController
     /// <param name="requestData">The settings of the new group.</param>
     /// <response code="204">New group created.</response>
     /// <returns>An <see cref="GroupInfoDto"/> for the created group.</returns>
+    [ClientApi]
     [HttpPost("New")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [Authorize(Policy = Policies.SyncPlayCreateGroup)]
@@ -68,6 +69,7 @@ public class SyncPlayController : BaseJellyfinApiController
     /// <param name="requestData">The group to join.</param>
     /// <response code="204">Group join successful.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success.</returns>
+    [ClientApi]
     [HttpPost("Join")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [Authorize(Policy = Policies.SyncPlayJoinGroup)]
@@ -85,6 +87,7 @@ public class SyncPlayController : BaseJellyfinApiController
     /// </summary>
     /// <response code="204">Group leave successful.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success.</returns>
+    [ClientApi]
     [HttpPost("Leave")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [Authorize(Policy = Policies.SyncPlayIsInGroup)]
@@ -101,6 +104,7 @@ public class SyncPlayController : BaseJellyfinApiController
     /// </summary>
     /// <response code="200">Groups returned.</response>
     /// <returns>An <see cref="IEnumerable{GroupInfoView}"/> containing the available SyncPlay groups.</returns>
+    [ClientApi]
     [HttpGet("List")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [Authorize(Policy = Policies.SyncPlayJoinGroup)]
@@ -117,6 +121,7 @@ public class SyncPlayController : BaseJellyfinApiController
     /// <param name="id">The id of the group.</param>
     /// <response code="200">Group returned.</response>
     /// <returns>An <see cref="GroupInfoDto"/> for the requested group.</returns>
+    [ClientApi]
     [HttpGet("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -134,6 +139,7 @@ public class SyncPlayController : BaseJellyfinApiController
     /// <param name="requestData">The new playlist to play in the group.</param>
     /// <response code="204">Queue update sent to all group members.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success.</returns>
+    [ClientApi]
     [HttpPost("SetNewQueue")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [Authorize(Policy = Policies.SyncPlayIsInGroup)]
@@ -155,6 +161,7 @@ public class SyncPlayController : BaseJellyfinApiController
     /// <param name="requestData">The new item to play.</param>
     /// <response code="204">Queue update sent to all group members.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success.</returns>
+    [ClientApi]
     [HttpPost("SetPlaylistItem")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [Authorize(Policy = Policies.SyncPlayIsInGroup)]
@@ -173,6 +180,7 @@ public class SyncPlayController : BaseJellyfinApiController
     /// <param name="requestData">The items to remove.</param>
     /// <response code="204">Queue update sent to all group members.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success.</returns>
+    [ClientApi]
     [HttpPost("RemoveFromPlaylist")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [Authorize(Policy = Policies.SyncPlayIsInGroup)]
@@ -191,6 +199,7 @@ public class SyncPlayController : BaseJellyfinApiController
     /// <param name="requestData">The new position for the item.</param>
     /// <response code="204">Queue update sent to all group members.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success.</returns>
+    [ClientApi]
     [HttpPost("MovePlaylistItem")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [Authorize(Policy = Policies.SyncPlayIsInGroup)]
@@ -209,6 +218,7 @@ public class SyncPlayController : BaseJellyfinApiController
     /// <param name="requestData">The items to add.</param>
     /// <response code="204">Queue update sent to all group members.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success.</returns>
+    [ClientApi]
     [HttpPost("Queue")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [Authorize(Policy = Policies.SyncPlayIsInGroup)]
@@ -226,6 +236,7 @@ public class SyncPlayController : BaseJellyfinApiController
     /// </summary>
     /// <response code="204">Unpause update sent to all group members.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success.</returns>
+    [ClientApi]
     [HttpPost("Unpause")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [Authorize(Policy = Policies.SyncPlayIsInGroup)]
@@ -242,6 +253,7 @@ public class SyncPlayController : BaseJellyfinApiController
     /// </summary>
     /// <response code="204">Pause update sent to all group members.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success.</returns>
+    [ClientApi]
     [HttpPost("Pause")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [Authorize(Policy = Policies.SyncPlayIsInGroup)]
@@ -258,6 +270,7 @@ public class SyncPlayController : BaseJellyfinApiController
     /// </summary>
     /// <response code="204">Stop update sent to all group members.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success.</returns>
+    [ClientApi]
     [HttpPost("Stop")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [Authorize(Policy = Policies.SyncPlayIsInGroup)]
@@ -275,6 +288,7 @@ public class SyncPlayController : BaseJellyfinApiController
     /// <param name="requestData">The new playback position.</param>
     /// <response code="204">Seek update sent to all group members.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success.</returns>
+    [ClientApi]
     [HttpPost("Seek")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [Authorize(Policy = Policies.SyncPlayIsInGroup)]
@@ -293,6 +307,7 @@ public class SyncPlayController : BaseJellyfinApiController
     /// <param name="requestData">The player status.</param>
     /// <response code="204">Group state update sent to all group members.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success.</returns>
+    [ClientApi]
     [HttpPost("Buffering")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [Authorize(Policy = Policies.SyncPlayIsInGroup)]
@@ -315,6 +330,7 @@ public class SyncPlayController : BaseJellyfinApiController
     /// <param name="requestData">The player status.</param>
     /// <response code="204">Group state update sent to all group members.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success.</returns>
+    [ClientApi]
     [HttpPost("Ready")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [Authorize(Policy = Policies.SyncPlayIsInGroup)]
@@ -337,6 +353,7 @@ public class SyncPlayController : BaseJellyfinApiController
     /// <param name="requestData">The settings to set.</param>
     /// <response code="204">Member state updated.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success.</returns>
+    [ClientApi]
     [HttpPost("SetIgnoreWait")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [Authorize(Policy = Policies.SyncPlayIsInGroup)]
@@ -355,6 +372,7 @@ public class SyncPlayController : BaseJellyfinApiController
     /// <param name="requestData">The current item information.</param>
     /// <response code="204">Next item update sent to all group members.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success.</returns>
+    [ClientApi]
     [HttpPost("NextItem")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [Authorize(Policy = Policies.SyncPlayIsInGroup)]
@@ -373,6 +391,7 @@ public class SyncPlayController : BaseJellyfinApiController
     /// <param name="requestData">The current item information.</param>
     /// <response code="204">Previous item update sent to all group members.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success.</returns>
+    [ClientApi]
     [HttpPost("PreviousItem")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [Authorize(Policy = Policies.SyncPlayIsInGroup)]
@@ -391,6 +410,7 @@ public class SyncPlayController : BaseJellyfinApiController
     /// <param name="requestData">The new repeat mode.</param>
     /// <response code="204">Play queue update sent to all group members.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success.</returns>
+    [ClientApi]
     [HttpPost("SetRepeatMode")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [Authorize(Policy = Policies.SyncPlayIsInGroup)]
@@ -409,6 +429,7 @@ public class SyncPlayController : BaseJellyfinApiController
     /// <param name="requestData">The new shuffle mode.</param>
     /// <response code="204">Play queue update sent to all group members.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success.</returns>
+    [ClientApi]
     [HttpPost("SetShuffleMode")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [Authorize(Policy = Policies.SyncPlayIsInGroup)]
@@ -427,6 +448,7 @@ public class SyncPlayController : BaseJellyfinApiController
     /// <param name="requestData">The new ping.</param>
     /// <response code="204">Ping updated.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success.</returns>
+    [ClientApi]
     [HttpPost("Ping")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<ActionResult> SyncPlayPing(

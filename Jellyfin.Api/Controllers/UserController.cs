@@ -104,6 +104,7 @@ public class UserController : BaseJellyfinApiController
     /// </summary>
     /// <response code="200">Public users returned.</response>
     /// <returns>An <see cref="IEnumerable{UserDto}"/> containing the public users.</returns>
+    [ClientApi]
     [HttpGet("Public")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<IEnumerable<UserDto>> GetPublicUsers()
@@ -124,6 +125,7 @@ public class UserController : BaseJellyfinApiController
     /// <response code="200">User returned.</response>
     /// <response code="404">User not found.</response>
     /// <returns>An <see cref="UserDto"/> with information about the user or a <see cref="NotFoundResult"/> if the user was not found.</returns>
+    [ClientApi]
     [HttpGet("{userId}")]
     [Authorize(Policy = Policies.IgnoreParentalControl)]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -175,6 +177,7 @@ public class UserController : BaseJellyfinApiController
     /// <response code="403">Sha1-hashed password only is not allowed.</response>
     /// <response code="404">User not found.</response>
     /// <returns>A <see cref="Task"/> containing an <see cref="AuthenticationResult"/>.</returns>
+    [ClientApi]
     [HttpPost("{userId}/Authenticate")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -206,6 +209,7 @@ public class UserController : BaseJellyfinApiController
     /// <param name="request">The <see cref="AuthenticateUserByName"/> request.</param>
     /// <response code="200">User authenticated.</response>
     /// <returns>A <see cref="Task"/> containing an <see cref="AuthenticationRequest"/> with information about the new session.</returns>
+    [ClientApi]
     [HttpPost("AuthenticateByName")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [Tags("Authentication")]
@@ -217,6 +221,7 @@ public class UserController : BaseJellyfinApiController
         {
             var result = await _sessionManager.AuthenticateNewSession(new AuthenticationRequest
             {
+                ClientOnly = HttpContext.Features.Get<ClientApiAttribute>() is not null,
                 App = auth.Client,
                 AppVersion = auth.Version,
                 DeviceId = auth.DeviceId,
@@ -242,6 +247,7 @@ public class UserController : BaseJellyfinApiController
     /// <response code="200">User authenticated.</response>
     /// <response code="400">Missing token.</response>
     /// <returns>A <see cref="Task"/> containing an <see cref="AuthenticationRequest"/> with information about the new session.</returns>
+    [ClientApi]
     [HttpPost("AuthenticateWithQuickConnect")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [Tags("Authentication")]
@@ -249,7 +255,15 @@ public class UserController : BaseJellyfinApiController
     {
         try
         {
-            return _quickConnectManager.GetAuthorizedRequest(request.Secret);
+            var result = _quickConnectManager.GetAuthorizedRequest(request.Secret);
+            // The authorization and redemption can happen on different listeners.
+            if (HttpContext.Features.Get<ClientApiAttribute>() is not null
+                && _userManager.GetUserById(result.User.Id)?.HasPermission(PermissionKind.IsAdministrator) != false)
+            {
+                return Forbid();
+            }
+
+            return result;
         }
         catch (SecurityException e)
         {
@@ -267,6 +281,7 @@ public class UserController : BaseJellyfinApiController
     /// <response code="403">User is not allowed to update the password.</response>
     /// <response code="404">User not found.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success or a <see cref="ForbidResult"/> or a <see cref="NotFoundResult"/> on failure.</returns>
+    [ClientApi]
     [HttpPost("Password")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -327,6 +342,7 @@ public class UserController : BaseJellyfinApiController
     /// <response code="403">User is not allowed to update the password.</response>
     /// <response code="404">User not found.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success or a <see cref="ForbidResult"/> or a <see cref="NotFoundResult"/> on failure.</returns>
+    [ClientApi]
     [HttpPost("{userId}/Password")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -348,6 +364,7 @@ public class UserController : BaseJellyfinApiController
     /// <response code="400">User information was not supplied.</response>
     /// <response code="403">User update forbidden.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success or a <see cref="BadRequestResult"/> or a <see cref="ForbidResult"/> on failure.</returns>
+    [ClientApi]
     [HttpPost]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -388,6 +405,7 @@ public class UserController : BaseJellyfinApiController
     /// <response code="400">User information was not supplied.</response>
     /// <response code="403">User update forbidden.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success or a <see cref="BadRequestResult"/> or a <see cref="ForbidResult"/> on failure.</returns>
+    [ClientApi]
     [HttpPost("{userId}")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -464,6 +482,7 @@ public class UserController : BaseJellyfinApiController
     /// <response code="204">User configuration updated.</response>
     /// <response code="403">User configuration update forbidden.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success.</returns>
+    [ClientApi]
     [HttpPost("Configuration")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -497,6 +516,7 @@ public class UserController : BaseJellyfinApiController
     /// <response code="204">User configuration updated.</response>
     /// <response code="403">User configuration update forbidden.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success.</returns>
+    [ClientApi]
     [HttpPost("{userId}/Configuration")]
     [Authorize]
     [Obsolete("Kept for backwards compatibility")]
@@ -578,6 +598,7 @@ public class UserController : BaseJellyfinApiController
     /// <response code="200">User returned.</response>
     /// <response code="400">Token is not owned by a user.</response>
     /// <returns>A <see cref="UserDto"/> for the authenticated user.</returns>
+    [ClientApi]
     [HttpGet("Me")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]

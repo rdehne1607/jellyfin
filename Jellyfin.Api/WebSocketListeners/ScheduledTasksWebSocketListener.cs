@@ -1,7 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Jellyfin.Data;
 using Jellyfin.Data.Events;
+using Jellyfin.Database.Implementations.Enums;
+using MediaBrowser.Controller.Authentication;
 using MediaBrowser.Controller.Net;
 using MediaBrowser.Model.Session;
 using MediaBrowser.Model.Tasks;
@@ -68,6 +71,18 @@ public class ScheduledTasksWebSocketListener : BasePeriodicWebSocketListener<IEn
         }
 
         await base.DisposeAsyncCore().ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
+    protected override void Start(WebSocketMessageInfo message)
+    {
+        var auth = message.Connection.AuthorizationInfo;
+        if (!auth.IsApiKey && auth.User?.HasPermission(PermissionKind.IsAdministrator) != true)
+        {
+            throw new AuthenticationException("Only admin users can retrieve scheduled tasks.");
+        }
+
+        base.Start(message);
     }
 
     private void OnTaskCompleted(object? sender, TaskCompletionEventArgs e)

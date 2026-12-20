@@ -79,6 +79,7 @@ public class SystemController : BaseJellyfinApiController
     /// <response code="200">Information retrieved.</response>
     /// <response code="403">User does not have permission to retrieve information.</response>
     /// <returns>A <see cref="SystemInfo"/> with info about the system.</returns>
+    [ClientApi]
     [HttpGet("Info")]
     [Authorize(Policy = Policies.FirstTimeSetupOrIgnoreParentalControl)]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -104,6 +105,7 @@ public class SystemController : BaseJellyfinApiController
     /// </summary>
     /// <response code="200">Information retrieved.</response>
     /// <returns>A <see cref="PublicSystemInfo"/> with public info about the system.</returns>
+    [ClientApi(AllowDuringSetup = true)]
     [HttpGet("Info/Public")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<PublicSystemInfo> GetPublicSystemInfo()
@@ -114,6 +116,7 @@ public class SystemController : BaseJellyfinApiController
     /// </summary>
     /// <response code="200">Information retrieved.</response>
     /// <returns>The server name.</returns>
+    [ClientApi(AllowDuringSetup = true)]
     [HttpGet("Ping", Name = "GetPingSystem")]
     [HttpPost("Ping", Name = "PostPingSystem")]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -230,6 +233,7 @@ public class SystemController : BaseJellyfinApiController
     /// <response code="200">Information retrieved.</response>
     /// <response code="403">User does not have permission to get endpoint information.</response>
     /// <returns><see cref="EndPointInfo"/> with information about the endpoint.</returns>
+    [ClientApi]
     [HttpGet("Endpoint")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -279,6 +283,7 @@ public class SystemController : BaseJellyfinApiController
     /// </summary>
     /// <response code="200">System time returned.</response>
     /// <returns>A <see cref="SystemTimeDto"/> to sync the client and server time.</returns>
+    [ClientApi]
     [HttpGet("Time")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<SystemTimeDto> GetSystemTime()

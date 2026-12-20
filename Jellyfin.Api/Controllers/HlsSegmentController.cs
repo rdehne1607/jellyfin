@@ -52,6 +52,7 @@ public class HlsSegmentController : BaseJellyfinApiController
     /// <returns>A <see cref="FileStreamResult"/> containing the audio stream.</returns>
     // Can't require authentication just yet due to seeing some requests come from Chrome without full query string
     // [Authenticated]
+    [ClientApi]
     [HttpGet("Audio/{itemId}/hls/{segmentId}/stream.mp3", Name = "GetHlsAudioSegmentLegacyMp3")]
     [HttpGet("Audio/{itemId}/hls/{segmentId}/stream.aac", Name = "GetHlsAudioSegmentLegacyAac")]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -76,6 +77,7 @@ public class HlsSegmentController : BaseJellyfinApiController
     /// <param name="playlistId">The playlist id.</param>
     /// <response code="200">Hls video playlist returned.</response>
     /// <returns>A <see cref="FileStreamResult"/> containing the playlist.</returns>
+    [ClientApi]
     [HttpGet("Videos/{itemId}/hls/{playlistId}/stream.m3u8")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -100,6 +102,7 @@ public class HlsSegmentController : BaseJellyfinApiController
     /// <param name="playSessionId">The play session id.</param>
     /// <response code="204">Encoding stopped successfully.</response>
     /// <returns>A <see cref="NoContentResult"/> indicating success.</returns>
+    [ClientApi]
     [HttpDelete("Videos/ActiveEncodings")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -123,6 +126,7 @@ public class HlsSegmentController : BaseJellyfinApiController
     /// <returns>A <see cref="FileStreamResult"/> containing the video segment.</returns>
     // Can't require authentication just yet due to seeing some requests come from Chrome without full query string
     // [Authenticated]
+    [ClientApi]
     [HttpGet("Videos/{itemId}/hls/{playlistId}/{segmentId}.{segmentContainer}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

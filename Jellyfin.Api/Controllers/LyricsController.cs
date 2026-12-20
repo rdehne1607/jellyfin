@@ -64,6 +64,7 @@ public class LyricsController : BaseJellyfinApiController
     /// <response code="200">Lyrics returned.</response>
     /// <response code="404">Something went wrong. No Lyrics will be returned.</response>
     /// <returns>An <see cref="OkResult"/> containing the item's lyrics.</returns>
+    [ClientApi]
     [HttpGet("Audio/{itemId}/Lyrics")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]

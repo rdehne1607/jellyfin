@@ -69,6 +69,7 @@ public class PersonsController : BaseJellyfinApiController
     /// <param name="enableImages">Optional, include image information in output.</param>
     /// <response code="200">Persons returned.</response>
     /// <returns>An <see cref="OkResult"/> containing the queryresult of persons.</returns>
+    [ClientApi]
     [HttpGet]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<QueryResult<BaseItemDto>> GetPersons(
@@ -148,6 +149,7 @@ public class PersonsController : BaseJellyfinApiController
     /// <response code="404">Person not found.</response>
     /// <returns>An <see cref="OkResult"/> containing the person on success,
     /// or a <see cref="NotFoundResult"/> if person not found.</returns>
+    [ClientApi]
     [HttpGet("{name}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

@@ -56,6 +56,7 @@ public class MoviesController : BaseJellyfinApiController
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <response code="200">Movie recommendations returned.</response>
     /// <returns>The list of movie recommendations.</returns>
+    [ClientApi]
     [HttpGet("Recommendations")]
     public async Task<ActionResult<IEnumerable<RecommendationDto>>> GetMovieRecommendations(
         [FromQuery] Guid? userId,

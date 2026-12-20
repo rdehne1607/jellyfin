@@ -43,6 +43,7 @@ public class MediaSegmentsController : BaseJellyfinApiController
     /// <param name="itemId">The ItemId.</param>
     /// <param name="includeSegmentTypes">Optional filter of requested segment types.</param>
     /// <returns>A list of media segment objects related to the requested itemId.</returns>
+    [ClientApi]
     [HttpGet("{itemId}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

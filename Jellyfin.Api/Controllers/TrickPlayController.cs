@@ -47,6 +47,7 @@ public class TrickPlayController : BaseJellyfinApiController
     /// <param name="mediaSourceId">The media version id, if using an alternate version.</param>
     /// <response code="200">Tiles playlist returned.</response>
     /// <returns>A <see cref="FileResult"/> containing the trick play playlist file.</returns>
+    [ClientApi]
     [HttpGet("Videos/{itemId}/TrickPlay/{width}/tiles.m3u8")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -76,6 +77,7 @@ public class TrickPlayController : BaseJellyfinApiController
     /// <response code="200">Tile image returned.</response>
     /// <response code="200">Tile image not found at specified index.</response>
     /// <returns>A <see cref="FileResult"/> containing the trick play tiles image.</returns>
+    [ClientApi]
     [HttpGet("Videos/{itemId}/TrickPlay/{width}/{index}.jpg")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

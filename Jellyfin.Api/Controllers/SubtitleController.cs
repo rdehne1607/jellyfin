@@ -212,6 +212,7 @@ public class SubtitleController : BaseJellyfinApiController
     /// <param name="startPositionTicks">The start position of the subtitle in ticks.</param>
     /// <response code="200">File returned.</response>
     /// <returns>A <see cref="FileContentResult"/> with the subtitle file.</returns>
+    [ClientApi]
     [HttpGet("Videos/{routeItemId}/{routeMediaSourceId}/Subtitles/{routeIndex}/Stream.{routeFormat}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesFile("text/*")]
@@ -300,6 +301,7 @@ public class SubtitleController : BaseJellyfinApiController
     /// <param name="vttTimestampMapMpegts">Optional. The VTT timestamp map MPEGTS value.</param>
     /// <response code="200">File returned.</response>
     /// <returns>A <see cref="FileContentResult"/> with the subtitle file.</returns>
+    [ClientApi]
     [HttpGet("Videos/{routeItemId}/{routeMediaSourceId}/Subtitles/{routeIndex}/{routeStartPositionTicks}/Stream.{routeFormat}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesFile("text/*")]
@@ -346,6 +348,7 @@ public class SubtitleController : BaseJellyfinApiController
     /// <response code="200">Subtitle playlist retrieved.</response>
     /// <response code="404">Item not found.</response>
     /// <returns>A <see cref="FileContentResult"/> with the HLS subtitle playlist.</returns>
+    [ClientApi]
     [HttpGet("Videos/{itemId}/{mediaSourceId}/Subtitles/{index}/subtitles.m3u8")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -573,6 +576,7 @@ public class SubtitleController : BaseJellyfinApiController
     /// </summary>
     /// <response code="200">Information retrieved.</response>
     /// <returns>An array of <see cref="FontFile"/> with the available font files.</returns>
+    [ClientApi]
     [HttpGet("FallbackFont/Fonts")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
@@ -624,6 +628,7 @@ public class SubtitleController : BaseJellyfinApiController
     /// <param name="name">The name of the fallback font file to get.</param>
     /// <response code="200">Fallback font file retrieved.</response>
     /// <returns>The fallback font file.</returns>
+    [ClientApi]
     [HttpGet("FallbackFont/Fonts/{name}")]
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
