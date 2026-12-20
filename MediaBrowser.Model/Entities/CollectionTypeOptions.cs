@@ -45,5 +45,8 @@ public enum CollectionTypeOptions
     /// <summary>
     /// Mixed Movies and TV Shows.
     /// </summary>
-    mixed = 7
+    mixed = 7,
+
+    /// <summary>Anime managed by the Shokofin metadata plugin.</summary>
+    shokofin = 8
 }

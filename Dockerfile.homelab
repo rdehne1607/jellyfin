@@ -1,0 +1,2 @@
+FROM ghcr.io/rdehne1607/jellyfin:library-keys-20261220@sha256:8c47541f73d12bd80dcc43045fcd9d6f5e06516bcf1afc82169bda9979898a53
+COPY Jellyfin.Api.dll MediaBrowser.Model.dll /jellyfin/

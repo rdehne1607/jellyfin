@@ -117,6 +117,23 @@ public class LibraryStructureController : BaseJellyfinApiController
             libraryOptions.PathInfos = [new MediaPathInfo(folder)];
         }
 
+        // Persist a mixed video library so existing clients still understand both
+        // series and movies. Shokofin owns metadata for all four item types.
+        if (collectionType == CollectionTypeOptions.shokofin)
+        {
+            collectionType = CollectionTypeOptions.mixed;
+            libraryOptions.EnableRealtimeMonitor = false;
+            libraryOptions.TypeOptions = Array.ConvertAll(new[] { "Series", "Season", "Episode", "Movie" },
+                type => new MediaBrowser.Model.Configuration.TypeOptions
+                {
+                    Type = type,
+                    MetadataFetchers = ["Shoko"],
+                    MetadataFetcherOrder = ["Shoko"],
+                    ImageFetchers = ["Shoko"],
+                    ImageFetcherOrder = ["Shoko"]
+                });
+        }
+
         await _libraryManager.AddVirtualFolder(name, collectionType, libraryOptions, refreshLibrary).ConfigureAwait(false);
 
         return NoContent();
