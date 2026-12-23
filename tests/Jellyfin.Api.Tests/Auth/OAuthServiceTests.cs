@@ -95,6 +95,46 @@ public sealed class OAuthServiceTests
         Assert.False(await service.AllowedAsync(_userId, true, "read", TestContext.Current.CancellationToken));
     }
 
+    [Theory]
+    [InlineData("operator", true)]
+    [InlineData("operator-no-group", false)]
+    [InlineData("operator-public-client", false)]
+    public async Task PrivateOperatorRequiresIndependentClientAudienceAndGroup(string scenario, bool expected)
+    {
+        using var rsa = RSA.Create(2048);
+        var key = new RsaSecurityKey(rsa) { KeyId = "operator" };
+        using var provider = new Provider(scenario, JsonWebKeyConverter.ConvertFromRSASecurityKey(
+            new RsaSecurityKey(rsa.ExportParameters(false)) { KeyId = "operator" }));
+        var options = new OAuthOptions
+        {
+            Enabled = true,
+            Resource = Resource,
+            Issuer = Issuer,
+            AdminResource = "https://private.example",
+            AdminClient = "private",
+            AdminGroup = "/admins",
+            AdminUsers = [new OAuthUser { UserId = _userId, Subject = "subject" }],
+            ClientId = "server",
+            ClientSecret = "test-secret",
+            Clients = { ["web"] = "browser" }
+        };
+        options.Validate();
+        var factory = new Mock<IHttpClientFactory>();
+        factory.Setup(f => f.CreateClient(nameof(OAuthService))).Returns(() => new HttpClient(provider, false));
+        var service = new OAuthService(options, factory.Object);
+        var id = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = Issuer,
+            Audience = "private",
+            SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.RsaSha256),
+            Claims = new Dictionary<string, object> { ["sub"] = "subject", ["nonce"] = "challenge" }
+        });
+        var login = new OAuthLogin { Platform = "web", IdToken = id, Nonce = "challenge" };
+        var ct = TestContext.Current.CancellationToken;
+        Assert.Null(await service.AuthenticateAsync(login, "user-grant", ct));
+        Assert.Equal(expected ? _userId : (Guid?)null, await service.AuthenticateAsync(login, "user-grant", ct, true));
+    }
+
     private OAuthService CreateService(Provider provider, string scope, bool basic = false, bool zen = false)
     {
         var options = new OAuthOptions
@@ -155,12 +195,12 @@ public sealed class OAuthServiceTests
                     return Json(new
                     {
                         active = scenario != "inactive",
-                        jellyfin_groups = new[] { scenario == "missing-group" ? "/other" : "/jellyfin-users" },
-                        aud = new[] { scenario == "wrong-resource" ? "other" : Resource },
+                        jellyfin_groups = new[] { scenario is "operator" or "operator-public-client" ? "/admins" : scenario == "missing-group" ? "/other" : "/jellyfin-users" },
+                        aud = new[] { scenario.StartsWith("operator", StringComparison.Ordinal) ? "https://private.example" : scenario == "wrong-resource" ? "other" : Resource },
                         iss = scenario == "wrong-issuer" ? "other" : Issuer,
                         scope = scenario == "wrong-scope" ? "openid" : "openid jellyfin",
                         sub = scenario == "unmapped" ? "SUBJECT" : "subject",
-                        client_id = scenario == "machine" ? "server" : "browser",
+                        client_id = scenario is "operator" or "operator-no-group" ? "private" : scenario == "machine" ? "server" : "browser",
                         exp = DateTimeOffset.UtcNow.AddMinutes(scenario == "expired" ? -1 : 1).ToUnixTimeSeconds()
                     });
                 case Issuer + "/keys":
