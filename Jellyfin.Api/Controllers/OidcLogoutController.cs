@@ -41,7 +41,7 @@ public sealed class OidcLogoutController(OAuthOptions options, OAuthService oaut
         });
     }
 
-    [AllowAnonymous, HttpPost("Backchannel"), RequestSizeLimit(32768)]
+    [AllowAnonymous, HttpPost("/scim/v2/oidc-logout"), RequestSizeLimit(32768)]
     public async Task<IActionResult> Backchannel([FromForm(Name = "logout_token")] string token, CancellationToken ct)
     {
         Response.Headers.CacheControl = "no-store";

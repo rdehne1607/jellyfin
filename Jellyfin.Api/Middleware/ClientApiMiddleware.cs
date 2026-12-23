@@ -58,6 +58,13 @@ public sealed class ClientApiMiddleware(RequestDelegate next, int adminPort)
         if (context.RequestServices.GetService<OAuthOptions>() is { SsoOnly: true })
         {
             var route = context.GetEndpoint()?.Metadata.GetMetadata<Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor>();
+            // The web client queries this capability on every user menu mount.
+            if (route?.ControllerName == "QuickConnect" && route.MethodInfo.Name == "GetQuickConnectEnabled")
+            {
+                await context.Response.WriteAsJsonAsync(false, context.RequestAborted).ConfigureAwait(false);
+                return;
+            }
+
             if (route?.ControllerName is "QuickConnect" or "Startup"
                 || (route?.ControllerName == "User" && route.MethodInfo.Name is
                     "AuthenticateUser" or "AuthenticateUserByName" or "AuthenticateWithQuickConnect"
