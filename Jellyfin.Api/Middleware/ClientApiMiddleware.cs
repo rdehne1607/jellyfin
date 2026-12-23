@@ -1,6 +1,9 @@
 using System;
 using System.Threading.Tasks;
 using Jellyfin.Api.Constants;
+using Jellyfin.Api.Extensions;
+using Jellyfin.Api.OAuth;
+using Microsoft.Extensions.DependencyInjection;
 using MediaBrowser.Controller.Configuration;
 using Microsoft.AspNetCore.Http;
 
@@ -20,7 +23,8 @@ public sealed class ClientApiMiddleware(RequestDelegate next, int adminPort)
         // Use the accepted socket. Host and forwarded headers are supplied by clients or proxies.
         if (context.Connection.LocalPort == adminPort)
         {
-            return next(context);
+            context.Features.Set(new PrivateListener());
+            return AuthorizeAsync(context, true);
         }
 
         var action = context.GetEndpoint()?.Metadata.GetMetadata<ClientApiAttribute>();
@@ -46,6 +50,25 @@ public sealed class ClientApiMiddleware(RequestDelegate next, int adminPort)
             context.Features.Set(action);
         }
 
-        return next(context);
+        return AuthorizeAsync(context, false);
+    }
+
+    private async Task AuthorizeAsync(HttpContext context, bool admin)
+    {
+        if (context.User.Identity?.IsAuthenticated == true && !context.User.GetIsApiKey()
+            && context.RequestServices.GetService<OAuthOptions>() is { AuthZen: true } options)
+        {
+            var id = context.User.GetUserId();
+            var recovery = admin && id != Guid.Empty && id == options.RecoveryUserId && context.User.IsInRole(UserRoles.Administrator);
+            var action = HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method) ? "read" : "write";
+            if (!recovery && !await context.RequestServices.GetRequiredService<OAuthService>()
+                .AllowedAsync(id, admin, action, context.RequestAborted).ConfigureAwait(false))
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return;
+            }
+        }
+
+        await next(context).ConfigureAwait(false);
     }
 }

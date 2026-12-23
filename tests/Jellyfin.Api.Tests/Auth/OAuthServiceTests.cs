@@ -69,7 +69,33 @@ public sealed class OAuthServiceTests
         Assert.Equal(accepted ? _userId : (Guid?)null, result);
     }
 
-    private OAuthService CreateService(Provider provider, string scope)
+    [Theory]
+    [InlineData("basic", true)]
+    [InlineData("missing-group", false)]
+    public async Task RequiresExactGroupAndKeycloakIntrospection(string scenario, bool expected)
+    {
+        using var provider = new Provider(scenario);
+        var service = CreateService(provider, "jellyfin", true);
+        var login = new OAuthLogin { Platform = "web" };
+        var result = await service.AuthenticateAsync(login, "user-grant", TestContext.Current.CancellationToken);
+        Assert.Equal(expected ? _userId : (Guid?)null, result);
+        Assert.Null(await service.AuthenticateAsync(login, "user-grant", TestContext.Current.CancellationToken, true));
+    }
+
+    [Theory]
+    [InlineData("permit", true)]
+    [InlineData("deny", false)]
+    [InlineData("unavailable", false)]
+    [InlineData("malformed", false)]
+    public async Task AuthZenRequiresExplicitDecision(string scenario, bool expected)
+    {
+        using var provider = new Provider(scenario);
+        var service = CreateService(provider, "openid jellyfin", zen: true);
+        Assert.Equal(expected, await service.AllowedAsync(_userId, false, "read", TestContext.Current.CancellationToken));
+        Assert.False(await service.AllowedAsync(_userId, true, "read", TestContext.Current.CancellationToken));
+    }
+
+    private OAuthService CreateService(Provider provider, string scope, bool basic = false, bool zen = false)
     {
         var options = new OAuthOptions
         {
@@ -79,7 +105,10 @@ public sealed class OAuthServiceTests
             ClientId = "server",
             ClientSecret = "test-secret",
             Clients = { ["web"] = "browser" },
-            Users = [new OAuthUser { Subject = "subject", UserId = _userId }],
+            BasicIntrospection = basic,
+            ViewerGroup = basic ? "/jellyfin-users" : "",
+            AuthZen = zen,
+            Users = [new OAuthUser { Subject = zen ? _userId.ToString("D") : "subject", UserId = _userId }],
             Scope = scope
         };
         options.Validate();
@@ -108,13 +137,25 @@ public sealed class OAuthServiceTests
                     Assert.Equal("Basic c2VydmVyOnRlc3Qtc2VjcmV0", request.Headers.Authorization!.ToString());
                     Assert.Contains("grant_type=client_credentials", await request.Content!.ReadAsStringAsync(cancellationToken), StringComparison.Ordinal);
                     return Json(new { access_token = "machine-token", token_type = "Bearer" });
-                case Issuer + "/introspect":
+                case Issuer + "/authzen/access/v1/evaluation":
                     Assert.Equal("Bearer machine-token", request.Headers.Authorization!.ToString());
+                    var body = await request.Content!.ReadAsStringAsync(cancellationToken);
+                    Assert.Contains("id:", body, StringComparison.Ordinal);
+                    Assert.Contains("jellyfin-viewer", body, StringComparison.Ordinal);
+                    return scenario switch
+                    {
+                        "unavailable" => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable),
+                        "malformed" => Json(new { decision = "true" }),
+                        _ => Json(new { decision = scenario == "permit" })
+                    };
+                case Issuer + "/introspect":
+                    Assert.Equal(scenario is "basic" or "missing-group" ? "Basic c2VydmVyOnRlc3Qtc2VjcmV0" : "Bearer machine-token", request.Headers.Authorization!.ToString());
                     Assert.Contains("token=user-grant", await request.Content!.ReadAsStringAsync(cancellationToken), StringComparison.Ordinal);
                     Introspected = true;
                     return Json(new
                     {
                         active = scenario != "inactive",
+                        jellyfin_groups = new[] { scenario == "missing-group" ? "/other" : "/jellyfin-users" },
                         aud = new[] { scenario == "wrong-resource" ? "other" : Resource },
                         iss = scenario == "wrong-issuer" ? "other" : Issuer,
                         scope = scenario == "wrong-scope" ? "openid" : "openid jellyfin",

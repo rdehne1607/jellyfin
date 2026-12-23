@@ -34,6 +34,33 @@ public sealed class OAuthOptions
     /// <summary>Gets or sets explicit subject bindings. Subjects are case sensitive.</summary>
     public OAuthUser[] Users { get; set; } = [];
 
+    /// <summary>Gets or sets a value indicating whether to use client_secret_basic at introspection.</summary>
+    public bool BasicIntrospection { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether browsers automatically start sign-in.</summary>
+    public bool AutoLogin { get; set; }
+
+    /// <summary>Gets or sets the private resource identifier.</summary>
+    public string AdminResource { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the independent private web client.</summary>
+    public string AdminClient { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the required viewer group.</summary>
+    public string ViewerGroup { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the required administrator group.</summary>
+    public string AdminGroup { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets separate administrator identities keyed by issuer subject.</summary>
+    public OAuthUser[] AdminUsers { get; set; } = [];
+
+    /// <summary>Gets or sets a value indicating whether to require Keycloak AuthZEN decisions.</summary>
+    public bool AuthZen { get; set; }
+
+    /// <summary>Gets or sets the private recovery operator excluded from external policy.</summary>
+    public Guid RecoveryUserId { get; set; }
+
     /// <summary>Gets the required scopes.</summary>
     public string[] Scopes => Scope.Split(' ', StringSplitOptions.RemoveEmptyEntries);
 
@@ -52,6 +79,13 @@ public sealed class OAuthOptions
             || Clients.Values.Distinct(StringComparer.Ordinal).Count() != Clients.Count
             || Users.Any(u => string.IsNullOrEmpty(u.Subject) || u.UserId.Equals(Guid.Empty))
             || Users.Select(u => u.Subject).Distinct(StringComparer.Ordinal).Count() != Users.Length
+            || ((AdminResource.Length > 0 || AdminClient.Length > 0 || AdminUsers.Length > 0)
+                && (!IsIdentifier(AdminResource) || new Uri(AdminResource).AbsolutePath != "/" || AdminResource.EndsWith('/')
+                    || AdminResource == Resource || string.IsNullOrWhiteSpace(AdminClient) || Clients.ContainsValue(AdminClient)
+                    || AdminClient == ClientId || string.IsNullOrWhiteSpace(AdminGroup) || !Scopes.Contains("openid")
+                    || AdminUsers.Any(u => string.IsNullOrWhiteSpace(u.Subject) || u.UserId == Guid.Empty || u.UserId == RecoveryUserId)
+                    || AdminUsers.Select(u => u.UserId).Distinct().Count() != AdminUsers.Length
+                    || AdminUsers.Select(u => u.Subject).Distinct(StringComparer.Ordinal).Count() != AdminUsers.Length))
             || Scopes.Length == 0)
         {
             throw new InvalidOperationException("Invalid OAuth configuration. Check HTTPS identifiers, client credentials, platform registrations, scopes and user bindings.");

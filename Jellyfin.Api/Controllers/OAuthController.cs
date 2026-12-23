@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text.Json;
@@ -29,6 +30,8 @@ public sealed class OAuthController(
     ISessionManager sessions,
     INetworkManager network) : BaseJellyfinApiController
 {
+    private bool Admin => options.AdminResource.Length > 0 && HttpContext.Features.Get<PrivateListener>() is not null;
+
     /// <summary>Returns RFC 9728 protected resource metadata.</summary>
     /// <returns>The public metadata when enabled.</returns>
     [ClientApi]
@@ -42,11 +45,12 @@ public sealed class OAuthController(
 
         return new JsonResult(new
         {
-            resource = options.Resource,
+            resource = Admin ? options.AdminResource : options.Resource,
             authorization_servers = new[] { options.Issuer },
             scopes_supported = options.Scopes,
             bearer_methods_supported = new[] { "header" },
-            jellyfin_client_ids = options.Clients
+            jellyfin_auto_login = options.AutoLogin,
+            jellyfin_client_ids = Admin ? new Dictionary<string, string> { ["web"] = options.AdminClient } : options.Clients
         });
     }
 
@@ -74,7 +78,7 @@ public sealed class OAuthController(
         Guid? id;
         try
         {
-            id = await oauth.AuthenticateAsync(login, header.Parameter, cancellationToken).ConfigureAwait(false);
+            id = await oauth.AuthenticateAsync(login, header.Parameter, cancellationToken, Admin).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or FormatException or InvalidOperationException or ArgumentException or SecurityTokenException)
         {
@@ -84,11 +88,16 @@ public sealed class OAuthController(
 
         var user = id.HasValue ? users.GetUserById(id.Value) : null;
         var remote = HttpContext.GetNormalizedRemoteIP().ToString();
-        if (user is null || user.HasPermission(PermissionKind.IsDisabled)
+        if (user is null || (options.AdminResource.Length > 0 && user.HasPermission(PermissionKind.IsAdministrator) != Admin) || user.HasPermission(PermissionKind.IsDisabled)
             || (!user.HasPermission(PermissionKind.EnableRemoteAccess) && !network.IsInLocalNetwork(remote))
             || !user.IsParentalScheduleAllowed())
         {
             return ChallengeBearer();
+        }
+
+        if (options.AuthZen && !await oauth.AllowedAsync(user.Id, Admin, "login", cancellationToken).ConfigureAwait(false))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
         }
 
         return await sessions.AuthenticateDirect(new AuthenticationRequest
@@ -106,7 +115,7 @@ public sealed class OAuthController(
 
     private UnauthorizedResult ChallengeBearer()
     {
-        var resource = new Uri(options.Resource);
+        var resource = new Uri(Admin ? options.AdminResource : options.Resource);
         var path = resource.AbsolutePath == "/" ? string.Empty : resource.AbsolutePath;
         Response.Headers.WWWAuthenticate = $"Bearer resource_metadata=\"{resource.GetLeftPart(UriPartial.Authority)}/.well-known/oauth-protected-resource{path}\"";
         return Unauthorized();

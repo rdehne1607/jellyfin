@@ -16,7 +16,7 @@ using Microsoft.IdentityModel.Tokens;
 namespace Jellyfin.Api.OAuth;
 
 /// <summary>Validates a user grant against the configured issuer before creating a local session.</summary>
-public sealed class OAuthService(OAuthOptions options, IHttpClientFactory factory, ScimSubjectResolver? scim = null)
+public sealed partial class OAuthService(OAuthOptions options, IHttpClientFactory factory, ScimSubjectResolver? scim = null)
 {
     private readonly JsonWebTokenHandler _handler = new() { MapInboundClaims = false };
 
@@ -24,12 +24,23 @@ public sealed class OAuthService(OAuthOptions options, IHttpClientFactory factor
     /// <param name="login">The initiating client and ID token.</param>
     /// <param name="token">The user access token.</param>
     /// <param name="cancellationToken">Request cancellation.</param>
+    /// <param name="admin">Whether the request arrived at the dedicated private listener.</param>
     /// <returns>The mapped account identifier, or null for invalid credentials.</returns>
-    public async Task<Guid?> AuthenticateAsync(OAuthLogin login, string token, CancellationToken cancellationToken)
+    public async Task<Guid?> AuthenticateAsync(OAuthLogin login, string token, CancellationToken cancellationToken, bool admin = false)
     {
         if (!options.Enabled || !options.Clients.TryGetValue(login.Platform, out var clientId) || string.IsNullOrWhiteSpace(token))
         {
             return null;
+        }
+
+        if (admin)
+        {
+            if (login.Platform != "web" || options.AdminClient.Length == 0)
+            {
+                return null;
+            }
+
+            clientId = options.AdminClient;
         }
 
         var oidc = options.Scopes.Contains("openid", StringComparer.Ordinal);
@@ -46,16 +57,27 @@ public sealed class OAuthService(OAuthOptions options, IHttpClientFactory factor
             return null;
         }
 
-        var bearer = await GetMachineTokenAsync(http, metadata, options.ServerScope, cancellationToken).ConfigureAwait(false);
-        if (bearer is null)
+        AuthenticationHeaderValue authorization;
+        if (options.BasicIntrospection)
         {
-            return null;
+            var credentials = WebUtility.UrlEncode(options.ClientId) + ":" + WebUtility.UrlEncode(options.ClientSecret);
+            authorization = new AuthenticationHeaderValue("Basic", Convert.ToBase64String(Encoding.UTF8.GetBytes(credentials)));
+        }
+        else
+        {
+            var bearer = await GetMachineTokenAsync(http, metadata, options.ServerScope, cancellationToken).ConfigureAwait(false);
+            if (bearer is null)
+            {
+                return null;
+            }
+
+            authorization = new AuthenticationHeaderValue("Bearer", bearer);
         }
 
         var introspection = await PostAsync(
             http,
             Endpoint(metadata, "introspection_endpoint"),
-            new AuthenticationHeaderValue("Bearer", bearer),
+            authorization,
             new Dictionary<string, string> { ["token"] = token, ["token_type_hint"] = "access_token" },
             cancellationToken).ConfigureAwait(false);
 
@@ -66,7 +88,7 @@ public sealed class OAuthService(OAuthOptions options, IHttpClientFactory factor
             || (introspection.TryGetProperty("token_type", out _) && !string.Equals(Field(introspection, "token_type"), "Bearer", StringComparison.OrdinalIgnoreCase))
             || !introspection.TryGetProperty("exp", out var exp) || exp.GetInt64() <= now
             || (introspection.TryGetProperty("nbf", out var nbf) && nbf.GetInt64() > now)
-            || !introspection.TryGetProperty("aud", out var aud) || !HasAudience(aud, options.Resource)
+            || !introspection.TryGetProperty("aud", out var aud) || !HasAudience(aud, admin ? options.AdminResource : options.Resource)
             || !options.Scopes.All((Field(introspection, "scope") ?? string.Empty).Split(' ').Contains))
         {
             return null;
@@ -78,8 +100,15 @@ public sealed class OAuthService(OAuthOptions options, IHttpClientFactory factor
             return null;
         }
 
-        var userId = options.Users.SingleOrDefault(u => u.Subject == subject)?.UserId;
-        if (!userId.HasValue && scim is not null)
+        var group = admin ? options.AdminGroup : options.ViewerGroup;
+        if (group.Length != 0 && (!introspection.TryGetProperty("jellyfin_groups", out var groups)
+            || groups.ValueKind != JsonValueKind.Array || !HasAudience(groups, group)))
+        {
+            return null;
+        }
+
+        var userId = (admin ? options.AdminUsers : options.Users).SingleOrDefault(u => u.Subject == subject)?.UserId;
+        if (!admin && !userId.HasValue && scim is not null)
         {
             userId = await scim.ResolveAsync(options.Issuer, subject, cancellationToken).ConfigureAwait(false);
         }
@@ -184,9 +213,9 @@ public sealed class OAuthService(OAuthOptions options, IHttpClientFactory factor
     private static string? Field(JsonElement value, string key)
         => value.TryGetProperty(key, out var item) ? item.GetString() : null;
 
-    private static Uri Endpoint(JsonElement metadata, string field)
+    private Uri Endpoint(JsonElement metadata, string field)
         => Uri.TryCreate(Field(metadata, field), UriKind.Absolute, out var uri)
-            && uri.Scheme == Uri.UriSchemeHttps && uri.UserInfo.Length == 0 && uri.Fragment.Length == 0
+            && uri.GetLeftPart(UriPartial.Authority) == new Uri(options.Issuer).GetLeftPart(UriPartial.Authority) && uri.Scheme == Uri.UriSchemeHttps && uri.UserInfo.Length == 0 && uri.Fragment.Length == 0
             ? uri : throw new JsonException("Invalid provider metadata.");
 
     private static bool HasAudience(JsonElement audience, string expected)
