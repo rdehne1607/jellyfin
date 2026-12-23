@@ -100,7 +100,7 @@ public sealed class OAuthController(
             return StatusCode(StatusCodes.Status403Forbidden);
         }
 
-        return await sessions.AuthenticateDirect(new AuthenticationRequest
+        var result = await sessions.AuthenticateDirect(new AuthenticationRequest
         {
             ClientOnly = HttpContext.Features.Get<ClientApiAttribute>() is not null,
             UserId = user.Id,
@@ -111,6 +111,13 @@ public sealed class OAuthController(
             DeviceId = login.DeviceId,
             RemoteEndPoint = remote
         }).ConfigureAwait(false);
+        if (options.SsoOnly && !oauth.Bind(result.AccessToken, user.Id, login.IdToken!, login.Platform == "web"))
+        {
+            await sessions.Logout(result.AccessToken).ConfigureAwait(false);
+            return ChallengeBearer();
+        }
+
+        return result;
     }
 
     private UnauthorizedResult ChallengeBearer()

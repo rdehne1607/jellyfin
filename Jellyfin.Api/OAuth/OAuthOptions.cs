@@ -10,6 +10,11 @@ public sealed class OAuthOptions
     /// <summary>Gets or sets a value indicating whether federated login is available.</summary>
     public bool Enabled { get; set; }
 
+    public bool SsoOnly { get; set; }
+    public Guid WorkerSubject { get; set; }
+
+    public string SessionDirectory { get; set; } = "/config/oidc-sessions";
+
     /// <summary>Gets or sets the public Jellyfin resource identifier, including the base path.</summary>
     public string Resource { get; set; } = string.Empty;
 

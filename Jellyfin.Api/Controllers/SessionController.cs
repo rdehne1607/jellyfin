@@ -441,6 +441,12 @@ public class SessionController : BaseJellyfinApiController
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<ActionResult> ReportSessionEnded()
     {
+        if (HttpContext.RequestServices.GetService(typeof(OAuth.OAuthOptions)) is OAuth.OAuthOptions { SsoOnly: true }
+            && User.GetToken() is string token)
+        {
+            ((OAuth.OAuthService)HttpContext.RequestServices.GetService(typeof(OAuth.OAuthService))!).Forget(token);
+        }
+
         await _sessionManager.Logout(User.GetToken()).ConfigureAwait(false);
         return NoContent();
     }

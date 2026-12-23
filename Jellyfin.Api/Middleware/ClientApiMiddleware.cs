@@ -55,6 +55,26 @@ public sealed class ClientApiMiddleware(RequestDelegate next, int adminPort)
 
     private async Task AuthorizeAsync(HttpContext context, bool admin)
     {
+        if (context.RequestServices.GetService<OAuthOptions>() is { SsoOnly: true })
+        {
+            var route = context.GetEndpoint()?.Metadata.GetMetadata<Microsoft.AspNetCore.Mvc.Controllers.ControllerActionDescriptor>();
+            if (route?.ControllerName is "QuickConnect" or "Startup"
+                || (route?.ControllerName == "User" && route.MethodInfo.Name is
+                    "AuthenticateUser" or "AuthenticateUserByName" or "AuthenticateWithQuickConnect"
+                    or "ForgotPassword" or "ForgotPasswordPin" or "UpdateUserPassword" or "UpdateUserPasswordLegacy" or "GetPublicUsers"))
+            {
+                context.Response.StatusCode = StatusCodes.Status404NotFound;
+                return;
+            }
+
+            if (context.User.Identity?.IsAuthenticated == true && !context.User.GetIsApiKey()
+                && context.RequestServices.GetRequiredService<OAuthService>().Find(context.User.GetToken(), context.User.GetUserId(), admin) == null)
+            {
+                context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                return;
+            }
+        }
+
         if (context.User.Identity?.IsAuthenticated == true && !context.User.GetIsApiKey()
             && context.RequestServices.GetService<OAuthOptions>() is { AuthZen: true } options)
         {

@@ -45,7 +45,7 @@ public sealed partial class OAuthService(OAuthOptions options, IHttpClientFactor
 
         var oidc = options.Scopes.Contains("openid", StringComparer.Ordinal);
         var device = login.Platform is "androidtv" or "desktoptv";
-        if (oidc && (string.IsNullOrEmpty(login.IdToken) || (!device && string.IsNullOrEmpty(login.Nonce))))
+        if ((options.SsoOnly && !oidc) || oidc && (string.IsNullOrEmpty(login.IdToken) || (!device && string.IsNullOrEmpty(login.Nonce))))
         {
             return null;
         }
@@ -107,7 +107,7 @@ public sealed partial class OAuthService(OAuthOptions options, IHttpClientFactor
             return null;
         }
 
-        var userId = (admin ? options.AdminUsers : options.Users).SingleOrDefault(u => u.Subject == subject)?.UserId;
+        Guid? userId = admin ? (Operators().TryGetValue(subject, out var op) ? op : null) : options.Users.SingleOrDefault(u => u.Subject == subject)?.UserId;
         if (!admin && !userId.HasValue && scim is not null)
         {
             userId = await scim.ResolveAsync(options.Issuer, subject, cancellationToken).ConfigureAwait(false);
@@ -134,6 +134,8 @@ public sealed partial class OAuthService(OAuthOptions options, IHttpClientFactor
         if (!result.IsValid || result.SecurityToken is not JsonWebToken jwt || jwt.Subject != subject
             || jwt.IssuedAt == DateTime.MinValue || jwt.IssuedAt > DateTime.UtcNow.AddSeconds(30)
             || jwt.Audiences.Count() != 1
+            || (options.SsoOnly && (!jwt.TryGetPayloadValue<string>("sid", out var sid) || string.IsNullOrWhiteSpace(sid)
+                || (Field(introspection, "sid") is string grantSid && grantSid != sid)))
             || (jwt.TryGetPayloadValue<string>("azp", out var party) && party != clientId)
             || (!device && (!jwt.TryGetPayloadValue<string>("nonce", out var nonce) || nonce != login.Nonce)))
         {

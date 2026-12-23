@@ -23,7 +23,7 @@ public sealed partial class OAuthService
 
         try
         {
-            var subject = (admin ? options.AdminUsers : options.Users).SingleOrDefault(u => u.UserId == id)?.Subject;
+            var subject = admin ? Operators().SingleOrDefault(p => p.Value == id).Key : options.Users.SingleOrDefault(u => u.UserId == id)?.Subject;
             if (!admin && subject is null && scim is not null)
             {
                 subject = await scim.SubjectAsync(id, cancellationToken).ConfigureAwait(false);

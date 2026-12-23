@@ -19,6 +19,89 @@ public sealed class OAuthServiceTests
     private const string Issuer = "https://identity.example/tenant";
     private const string Resource = "https://media.example/jellyfin";
     private readonly Guid _userId = Guid.NewGuid();
+    [Fact]
+    public void RoleWorkerRequiresServiceSubjectAndBothAudiences()
+    {
+        var subject = Guid.NewGuid();
+        var options = new OAuthOptions { WorkerSubject = subject, Issuer = Issuer, ClientId = "resource" };
+        var service = new OAuthService(options, Mock.Of<IHttpClientFactory>());
+        bool Valid(Guid sub, string client, string audience, int ttl = 30) =>
+            service.IsOperatorGrant(System.Text.Json.JsonSerializer.SerializeToElement(new
+            {
+                active = true, iss = Issuer, sub, client_id = client, aud = new[] { "resource", audience },
+                exp = DateTimeOffset.UtcNow.AddSeconds(ttl).ToUnixTimeSeconds()
+            }));
+        const string worker = "jellyfin-native-roles";
+        const string scope = "jellyfin-operator-management";
+        Assert.True(Valid(subject, worker, scope));
+        Assert.False(Valid(Guid.NewGuid(), worker, scope));
+        Assert.False(Valid(subject, "browser", scope));
+        Assert.False(Valid(subject, worker, "other"));
+        Assert.False(Valid(subject, worker, scope, -60));
+        options.WorkerSubject = Guid.Empty;
+        Assert.False(Valid(Guid.Empty, worker, scope));
+    }
+
+    [Fact]
+    public async Task SignedLogoutIsScopedPersistentAndReplaySafe()
+    {
+        using var rsa = RSA.Create(2048);
+        var key = new RsaSecurityKey(rsa) { KeyId = "logout" };
+        using var provider = new Provider("valid", JsonWebKeyConverter.ConvertFromRSASecurityKey(
+            new RsaSecurityKey(rsa.ExportParameters(false)) { KeyId = "logout" }));
+        var dir = System.IO.Directory.CreateTempSubdirectory();
+        try
+        {
+            var options = new OAuthOptions
+            {
+                Enabled = true, SsoOnly = true, Issuer = Issuer, SessionDirectory = dir.FullName,
+                Clients = { ["web"] = "browser", ["ios"] = "ios" }, AdminClient = "admin"
+            };
+            var factory = new Mock<IHttpClientFactory>();
+            factory.Setup(f => f.CreateClient(nameof(OAuthService))).Returns(() => new HttpClient(provider, false));
+            var service = new OAuthService(options, factory.Object);
+            string Sign(string sid, string client, string kind, int delta = 0)
+            {
+                var claims = new Dictionary<string, object> { ["sub"] = "subject", ["sid"] = sid, ["jti"] = Guid.NewGuid().ToString() };
+                if (kind != "id") claims["events"] = new Dictionary<string, object> { ["http://schemas.openid.net/event/backchannel-logout"] = new Dictionary<string, object>() };
+                if (kind == "nonce") claims["nonce"] = "unexpected";
+                return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+                {
+                    Issuer = Issuer, Audience = client, IssuedAt = DateTime.UtcNow.AddSeconds(delta),
+                    SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.RsaSha256), Claims = claims
+                });
+            }
+
+            var ct = TestContext.Current.CancellationToken;
+            var grant = Sign("one", "browser", "id");
+            Assert.True(service.Bind("first", _userId, grant, true));
+            Assert.True(service.Bind("second", _userId, Sign("two", "browser", "id"), true));
+            Assert.True(service.Bind("phone", _userId, Sign("one", "ios", "id"), false));
+            service = new OAuthService(options, factory.Object);
+            Assert.Equal(grant, service.Find("first", _userId, false)?.Hint);
+            Assert.Null(service.Find("first", _userId, true));
+            Assert.Null(service.Find("old-password-session", _userId, false));
+            Assert.Null(await service.RevokeAsync(grant, ct));
+            Assert.Null(await service.RevokeAsync(Sign("one", "browser", "nonce"), ct));
+            Assert.Null(await service.RevokeAsync(Sign("one", "other", "logout"), ct));
+            Assert.Null(await service.RevokeAsync(Sign("one", "browser", "logout", -600), ct));
+            var logout = Sign("one", "browser", "logout");
+            Assert.Null(await service.RevokeAsync(logout.Substring(0, logout.LastIndexOf('.') + 1) + "AAA", ct));
+            Assert.Single((await service.RevokeAsync(logout, ct))!);
+            Assert.Null(service.Find("first", _userId, false));
+            Assert.NotNull(service.Find("second", _userId, false));
+            Assert.NotNull(service.Find("phone", _userId, false));
+            Assert.False(service.Bind("replay", _userId, grant, true));
+            Assert.True(service.Bind("fresh", _userId, Sign("one", "browser", "id", 2), true));
+            Assert.Empty((await service.RevokeAsync(logout, ct))!);
+            Assert.NotNull(service.Find("fresh", _userId, false));
+        }
+        finally
+        {
+            dir.Delete(true);
+        }
+    }
+
 
     [Theory]
     [InlineData("valid", true)]
