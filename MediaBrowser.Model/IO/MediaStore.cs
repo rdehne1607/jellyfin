@@ -133,6 +133,15 @@ namespace MediaStorage
         // bucket, a pending part or a path supplied by a downloader.
         private static readonly Dictionary<string, (AmazonS3Client Api, string Name)> Libraries = new();
         private static bool Linked => Libraries.Count != 0;
+
+        /// <summary>Configured S3 library folders. Never expose bucket credentials or the download tree.</summary>
+        public static IEnumerable<string> LibraryFolders => Libraries.Keys
+            .OrderBy(id => id, StringComparer.Ordinal)
+            .Select(id => Path.Combine(Root, id, "library"));
+
+        private static bool IsLibraryContainer(string key) =>
+            Linked && Libraries.ContainsKey(Library(key)) && key == Prefix + Library(key);
+
         private static string Library(string key) => key.Split('/')[1];
         private static (AmazonS3Client Api, string Name) Store(string key) =>
             Linked ? Libraries[Library(key)] : (Client, Bucket);
@@ -218,8 +227,28 @@ namespace MediaStorage
                 return (true, 0, DateTime.UnixEpoch, !ReadOnly);
             }
 
-            if (Linked && key.Count(c => c == '/') == 1 && Libraries.ContainsKey(Library(key)))
-                return (true, 0, DateTime.UnixEpoch, !ReadOnly);
+            if (Linked)
+            {
+                var id = Library(key);
+                if (!Libraries.ContainsKey(id))
+                {
+                    throw new FileNotFoundException("Library is not configured.", path);
+                }
+
+                if (IsLibraryContainer(key))
+                {
+                    return (true, 0, DateTime.UnixEpoch, !ReadOnly);
+                }
+
+                // S3 has no directories. A configured, listable library is valid even
+                // before the first import. Never create markers in read-only buckets.
+                if (key == Prefix + id + "/library")
+                {
+                    var first = Pages(key + "/", true, 1).First().S3Objects.FirstOrDefault();
+                    return (true, 0, first?.LastModified.ToUniversalTime() ?? DateTime.UnixEpoch, !ReadOnly);
+                }
+            }
+
             var resolved = Resolve(key, out _);
             var obj = resolved == null ? null : Head(resolved);
             if (Linked && resolved != null && obj == null) throw new IOException("Dangling library reference.");
@@ -268,6 +297,8 @@ namespace MediaStorage
                 }
                 yield break;
             }
+            var container = IsLibraryContainer(prefix.TrimEnd('/'));
+            var seenLibrary = false;
             foreach (var page in Pages(prefix, false))
             {
                 if (folders != true)
@@ -290,6 +321,7 @@ namespace MediaStorage
                         continue;
                     }
 
+                    seenLibrary |= name == "library";
                     var child = Path.Combine(path, name);
                     if (folders != false)
                     {
@@ -304,6 +336,11 @@ namespace MediaStorage
                         }
                     }
                 }
+            }
+
+            if (container && !seenLibrary && folders != false)
+            {
+                yield return Path.Combine(path, "library");
             }
         }
 

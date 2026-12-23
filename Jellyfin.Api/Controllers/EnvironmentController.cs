@@ -8,6 +8,7 @@ using MediaBrowser.Common.Api;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Common.Extensions;
 using MediaBrowser.Model.IO;
+using MediaStorage;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -82,6 +83,24 @@ public class EnvironmentController : BaseJellyfinApiController
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public ActionResult ValidatePath([FromBody, Required] ValidatePathDto validatePathDto)
     {
+        if (validatePathDto.Path is { } path && MediaStore.Owns(path))
+        {
+            try
+            {
+                var entry = MediaStore.Info(path);
+                if (validatePathDto.IsFile == entry.Folder || (validatePathDto.ValidateWritable && !entry.Writable))
+                {
+                    return NotFound();
+                }
+
+                return NoContent();
+            }
+            catch (IOException)
+            {
+                return NotFound();
+            }
+        }
+
         if (validatePathDto.IsFile.HasValue)
         {
             if (validatePathDto.IsFile.Value)
@@ -141,6 +160,13 @@ public class EnvironmentController : BaseJellyfinApiController
     public IEnumerable<FileSystemEntryInfo> GetDrives()
     {
         var drives = _fileSystem.GetDrives().Select(d => new FileSystemEntryInfo(d.Name, d.FullName, FileSystemEntryType.Directory));
+        if (MediaStore.Owns("/libraries"))
+        {
+            var libraries = MediaStore.LibraryFolders.Select(path => new FileSystemEntryInfo(
+                "S3 · " + Path.GetFileName(Path.GetDirectoryName(path)), path, FileSystemEntryType.Directory));
+            return libraries.Concat(drives);
+        }
+
         return _paths.S3MediaPath is { } media
             ? drives.Prepend(new FileSystemEntryInfo("S3 media", media, FileSystemEntryType.Directory) { IsDefaultMediaLocation = true })
             : drives;
@@ -155,7 +181,9 @@ public class EnvironmentController : BaseJellyfinApiController
     [ProducesResponseType(StatusCodes.Status200OK)]
     public ActionResult<string?> GetParentPath([FromQuery, Required] string path)
     {
-        if (_paths.S3MediaPath is { } media && Path.TrimEndingDirectorySeparator(path).Equals(media, StringComparison.Ordinal))
+        var trimmed = Path.TrimEndingDirectorySeparator(path);
+        if ((_paths.S3MediaPath is { } media && trimmed.Equals(media, StringComparison.Ordinal))
+            || (MediaStore.Owns(trimmed) && (trimmed == "/libraries" || MediaStore.LibraryFolders.Contains(trimmed, StringComparer.Ordinal))))
         {
             return NoContent();
         }
